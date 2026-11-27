@@ -250,9 +250,8 @@ function applyTheme() {
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   document.documentElement.style.setProperty('--acc', kit.brand.accent || '#e51e63');
   call('bars', light ? '#f3f4f6' : '#16181d', light);
-  const fz = $('#fTheme'); if (fz) fz.textContent = light ? '☀ 淺色' : '◐ 深色';
 }
-kit.act('theme', () => { cfg.set('theme', cfg.get('theme') === 'light' ? 'dark' : 'light'); applyTheme(); });
+kit.onCfg('theme', applyTheme);   // 主題在 ⚙ 設定裡改（下方少一顆，旋鈕少轉一格）
 let fitW = 0, fitZ = 1;
 function fit() {
   const w = innerWidth, h = innerHeight, sw = screen.width || w, sh = screen.height || h;
@@ -344,6 +343,7 @@ kit.page({
 kit.SETTINGS = [];
 kit.setting = row => kit.SETTINGS.push(row);
 [
+  { sec: '一般', k: 'theme', label: '主題', type: 'select', opts: [['dark', '深色'], ['light', '淺色']] },
   { sec: '一般', k: 'auto_restart', label: '閃退自動重開', type: 'bool', help: '10 分鐘內第 3 次閃退就不再重開' },
   { sec: '一般', k: 'freeze_sec', label: '畫面卡住超過幾秒記到 LOG', type: 'num', min: 1, max: 30, unit: '秒' },
   { sec: '一般', k: 'keep_alive', label: '遠端網頁開著時顯示常駐通知（切到背景才不會被系統關掉）', type: 'bool' },
