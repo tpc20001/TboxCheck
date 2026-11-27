@@ -313,14 +313,20 @@ function rowHtml(r) {
   let input = '';
   if (r.type === 'bool') input = `<input type="checkbox" class="sw" id="${id}" data-set="${r.k}" ${v ? 'checked' : ''}>`;
   else if (r.type === 'num') input = `<input type="number" class="num" id="${id}" data-set="${r.k}" value="${esc(v)}" ${r.min != null ? 'min="' + r.min + '"' : ''} ${r.max != null ? 'max="' + r.max + '"' : ''}><small class="mut">${esc(r.unit || '')}</small>`;
-  else input = `<select id="${id}" data-set="${r.k}">${r.opts.map(([o, n]) => `<option value="${esc(o)}" ${String(o) === String(v) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  return `<label class="srow" for="${id}"><div class="grow">${esc(r.label)}${r.help ? `<br><small class="mut">${esc(r.help)}</small>` : ''}</div>${input}</label>`;
+  // 選項用按鈕（不用下拉選單：旋鈕操作系統的下拉視窗不好用）
+  else input = `<div class="chips">${r.opts.map(([o, n]) => `<button class="chip ${String(o) === String(v) ? 'on' : ''}" data-act="set_opt" data-arg="${esc(r.k + '|' + o)}">${esc(n)}</button>`).join('')}</div>`;
+  const tag = r.type === 'select' ? 'div' : 'label';
+  return `<${tag} class="srow" for="${id}"><div class="grow">${esc(r.label)}${r.help ? `<br><small class="mut">${esc(r.help)}</small>` : ''}</div>${input}</${tag}>`;
 }
 function rowValue(r, raw) {
   if (r.type === 'bool') return !!raw;
   if (r.type === 'num') { let n = +raw; if (isNaN(n)) n = DEFAULTS[r.k] || 0; if (r.min != null) n = Math.max(r.min, n); if (r.max != null) n = Math.min(r.max, n); return n; }
   const o = r.opts.find(([x]) => String(x) === String(raw)); return o ? o[0] : raw;   // select
 }
+kit.act('set_opt', (a, b) => {
+  const [k, v] = a.split('|'), r = kit.SETTINGS.find(x => x.k === k); if (!r) return;
+  cfg.set(k, rowValue(r, v)); $$('.chip', b.parentNode).forEach(c => c.classList.toggle('on', c === b));
+});
 function bindRows(el) {
   $$('[data-set]', el).forEach(i => i.onchange = () => {
     const r = kit.SETTINGS.find(x => x.k === i.dataset.set); if (!r) return;
