@@ -248,7 +248,7 @@ function reportText() {
   return `Tbox 體檢報告　${now}　畫面 ${kit.uiVer}\n\n` + sec.map(([t, b]) => `== ${t} ==\n${b || '（沒測）'}`).join('\n\n');
 }
 const report = () => save('report', reportText());
-kit.act('tb_report', () => { if (!N) return preview(); const p = report(); txt('hmMsg', p ? '已存到 ' + p + '（傳給 Claude 就好）' : '存檔失敗'); });
+kit.act('tb_report', () => { if (!N) return preview(); const p = report(); txt('hmMsg', p ? '已存到 ' + p + '。要拿出來：用 📡 遠端網頁下載，或檔案管理分享給 Claude' : '存檔失敗'); });
 
 // =====================================================================
 // ① 系統資訊
