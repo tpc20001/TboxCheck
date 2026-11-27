@@ -159,7 +159,7 @@ const TESTS = [
   ['tb_keys', '③', '按鍵測試'], ['tb_mic', '④', '麥克風'], ['tb_split', '⑤', '分割畫面'],
 ];
 const DONE = new Set();   // 測過的頁 → 分頁按鈕打勾
-// 測試結果存起來：盒子重開、App 被關掉也還在（「清除畫面」才會清）
+// 測試結果存起來：盒子重開、App 被關掉也還在（首頁「🗑 重新開始」才會清）
 let stT = 0;
 function keep() { clearTimeout(stT); stT = setTimeout(() => kit.data.set('tb_state', { done: [...DONE], keys: KEYS.slice(0, 300), ksum: [...KSUM], guide: GUIDE, mic: MIC, split: SPLIT }), 1500); }
 function loadState() {
@@ -365,7 +365,7 @@ kit.page({
 });
 // ---------- 🧭 引導測試：一步一步叫你做某個動作，自動記下它送出什麼 → 實體動作對照表
 const STEPS = ['旋鈕順轉一格', '旋鈕逆轉一格', '旋鈕按一下', '旋鈕長按 2 秒', '旋鈕往上推', '旋鈕往下推', '旋鈕往左推', '旋鈕往右推',
-  '返回鍵', '主畫面（HOME）鍵', '方向盤：下一首', '方向盤：上一首', '方向盤：音量＋', '方向盤：音量－', '方向盤：語音鍵'];
+  '返回鍵', '主畫面（HOME）鍵（會跳回桌面，再開回來就好）', '方向盤：下一首', '方向盤：上一首', '方向盤：音量＋', '方向盤：音量－', '方向盤：語音鍵'];
 const STEP_WAIT = 7000;     // 這麼久沒動作就記「沒收到」、換下一步
 let G = null;               // { i, t, res: [{step, got[]}] }
 const GUIDE = [];           // 最後一次的結果
