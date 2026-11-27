@@ -358,7 +358,7 @@ kit.page({
   render(el) {
     el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_guide">🧭 引導測試（自動對照）</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><span id="tkCount" class="mut small"></span></div>
       <div id="tkLast" class="tb-res"></div><div id="tkGuide"></div>
-      <p class="small mut">推薦 🧭 引導測試：照畫面一步一步做（約 1–2 分鐘，中間按鍵不會動到畫面），做完自動變成「實體動作 → 代碼」對照表，報告裡也有。</p>
+      <p class="small mut">🧭 照畫面做 15 個動作（1–2 分鐘，期間按鍵不會動到畫面），做完自動產生「動作 → 代碼」對照表。下面是收到的每一筆原始事件。</p>
       <pre id="tkLog" class="tb-log"></pre>`;
     drawKeys(); drawGuide();
   },
