@@ -549,7 +549,7 @@ function drawCloud(box) {
   box.innerHTML = `<b>☁ 雲端更新（GitHub）</b><p class="mut small">設定一次之後：AI 改好推到 GitHub，雲端自動打包，盒子上的 App 自己跳「☁ 有新版」。</p>
     <div class="srow"><div class="grow">GitHub repo<br><small class="mut">帳號/repo，例如 tpc20001/MyApp${kit.brand.github ? '；空白＝用 ' + esc(kit.brand.github) : ''}</small></div><input type="text" id="ghRepo" value="${esc(cfg.get('gh_repo') || '')}" placeholder="${esc(kit.brand.github || '帳號/repo')}"></div>
     <label class="srow"><div class="grow">自動檢查（開 App 15 秒後、之後每小時）</div><input type="checkbox" class="sw" id="ghAuto" ${cfg.get('cloud_auto') ? 'checked' : ''}></label>
-    <div class="row"><button class="btn" data-act="cloud_test">🔍 測試</button><button class="btn" data-act="copy_yml">📋 複製 build.yml</button></div><div id="ghRes" class="small"></div>`;
+    <div class="row"><button class="btn" data-act="cloud_test">🔍 測試</button></div><div id="ghRes" class="small"></div>`;
   $('#ghRepo', box).onchange = e => cfg.set('gh_repo', e.target.value.trim());
   $('#ghAuto', box).onchange = e => cfg.set('cloud_auto', e.target.checked);
 }
@@ -558,7 +558,6 @@ kit.act('cloud_test', async () => {
   const r = await cloudCheck(true);
   if (o) o.innerHTML = (r.ok ? '✅ ' : '❌ ') + esc(r.msg || '');
 });
-kit.act('copy_yml', async () => { const t = await loadText('gh_workflow.txt'); if (!t) { kit.toast('找不到 build.yml'); return; } call('copy', t); if (!N && navigator.clipboard) navigator.clipboard.writeText(t); kit.toast('複製好了：GitHub 上 Add file → Create new file → 檔名 .github/workflows/build.yml → 貼上', 6000); });
 kit.act('open_url', u => { if (!N) return window.open(u); call('openUrl', u); });
 
 // =====================================================================
