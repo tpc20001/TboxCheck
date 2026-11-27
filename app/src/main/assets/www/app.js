@@ -51,16 +51,18 @@ function focusEl(el) {
 }
 function focusIn(root) {
   if (!root) return;
-  focusEl($('[data-cur]', root) || focusables().find(el => root.contains(el)));
+  const list = focusables();
+  focusEl($('[data-cur]', root) || list.find(el => root.contains(el)) || list[0]);
 }
 function move(d) {
   const list = focusables(); if (!list.length) return;
   const i = list.indexOf(document.activeElement);
-  focusEl(i < 0 ? list[d > 0 ? 0 : list.length - 1] : list[(i + d + list.length) % list.length]);
+  if (i < 0) return focusIn($('#page'));       // 焦點不見了：回到這頁的第一個
+  focusEl(list[(i + d + list.length) % list.length]);
 }
 function spatial(dir) {
   const list = focusables(), cur = document.activeElement;
-  if (!list.includes(cur)) return focusEl(list[0]);
+  if (!list.includes(cur)) return focusIn($('#page'));
   const a = cur.getBoundingClientRect(), vh = innerHeight;
   // 很高的區塊（例如很長的清單）：先在裡面捲，捲到底才跳到下一個
   if (dir === 'Down' && a.height > vh * 0.5 && a.bottom > vh - 50) { document.scrollingElement.scrollBy(0, vh * 0.5); return; }
@@ -97,6 +99,12 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Tab') { e.preventDefault(); move(e.shiftKey ? -1 : 1); return; }
   if (e.key === 'Enter' && ae.tagName === 'INPUT' && ae.type === 'checkbox') { e.preventDefault(); ae.click(); }
 }, true);
+// 保險：焦點不管為什麼掉了（畫面重畫、視窗關掉），一下子之後放回這頁
+// （被移除的元素不會觸發 focusout，所以用輪詢；只是比對一個值，很省）
+setInterval(() => {
+  if (crop || emb || (document.activeElement && document.activeElement !== document.body)) return;
+  focusIn(!$('#sheet').hidden ? $('#sheet') : document.body.classList.contains('drawer') ? $('#drawer') : $('#page'));
+}, 300);
 // 外殼把旋鈕／滾輪轉成這個
 window.onRotate = s => {
   if (crop) return;
@@ -110,6 +118,8 @@ const go0 = kit.go;
 kit.go = (id, noHist) => {
   const from = kit.nav.cur;
   go0(id, noHist);
+  const pg = $('#page');                       // 架子的頁（設定、LOG、更新…）上面也放同一排分頁
+  if (pg && !$('.tb-strip', pg)) pg.insertAdjacentHTML('afterbegin', strip(kit.nav.cur));
   setTimeout(() => {
     if (!$('#sheet').hidden) return;
     const ae = document.activeElement;
