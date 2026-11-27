@@ -497,7 +497,7 @@ kit.page({
   id: 'tb_mic', title: '④ 麥克風', icon: '④',
   render(el) {
     el.innerHTML = strip('tb_mic') + `<div class="row tb-big"><button class="btn pri" data-act="tb_mic_all">▶ 一鍵測試（音量 → 語音）</button><button class="btn" data-act="tb_speech_ui">Google 語音介面</button></div>
-      <div class="card"><div id="tmSt" class="tb-st">按「一鍵測試」：先收音 4 秒看音量，接著自動開始語音辨識。</div><div id="tmRes" class="tb-res"></div></div>
+      <div class="card"><div id="tmSt">按「一鍵測試」：先收音 4 秒看音量，接著自動開始語音辨識。</div><div id="tmRes" class="tb-res"></div></div>
       <div class="card">${ask('麥克風・辨識', '語音辨識認得對嗎？', ['對', '部分對', '錯', '沒反應'])}${ask('麥克風・音量', '音量條有跟著說話動？', ['有', '很小', '沒有'])}</div>
       <pre id="tmHist" class="tb-log small">${esc(MIC.slice(0, 8).join('\n'))}</pre>`;
   },
@@ -552,17 +552,7 @@ kit.HELP.unshift(
   ['Tbox 體檢', '在車上只用旋鈕測五件事：① 系統資訊 ② 畫面裁切 ③ 每個按鍵的代碼 ④ 麥克風 ⑤ 分割畫面。每頁上面那排按鈕可以直接切換；右邊「✕ 退出回原廠」回到 CarlinKit 原本的桌面。'],
   ['紀錄在哪', '首頁「📦 全部存成一份報告」會把系統資訊、麥克風、分割畫面、按鍵紀錄存成一個檔，放在「下載/' + esc(kit.brand.name) + '」。所有事件也都記在 📜 LOG。'],
 );
-kit.remote.home = async () => {
-  const i = INFO || {}, d = i.display || {}, s = i.system || {};
-  return {
-    cards: [
-      { title: '螢幕', value: d.realW ? `${d.realW}×${d.realH}` : '—', sub: d.dpi ? `${d.dpi} dpi` : '' },
-      { title: 'Android', value: s.android || '—', sub: s.model || '' },
-      { title: '按鍵紀錄', value: String(KEYS.length), sub: '筆' },
-    ],
-    buttons: [{ label: '📦 存成一份報告', act: 'report' }],
-  };
-};
+kit.remote.home = async () => ({ cards: [{ title: '已測', value: `${DONE.size}／5`, sub: '頁' }, { title: '按鍵紀錄', value: String(KEYS.length), sub: '筆' }], buttons: [{ label: '📦 存成一份報告', act: 'report' }] });
 kit.remote.homeAct = async () => report() || '存檔失敗';
 kit.remote.api('tbox', async () => ({ ok: true, info: getInfo(), keys: KEYS.slice(0, 60), split: SPLIT.slice(0, 10), guide: G ? `進行中：第 ${G.i + 1} 步 ${STEPS[G.i]}` : guideText(), mic: MIC.slice(0, 10) }));
 })();

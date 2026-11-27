@@ -359,14 +359,12 @@ function rowHtml(r) {
   else input = `<input type="text" id="${id}" data-set="${r.k}" value="${esc(v)}">`;
   return `<label class="srow" for="${id}"><div class="grow">${esc(r.label)}${r.help ? `<br><small class="mut">${esc(r.help)}</small>` : ''}</div>${input}</label>`;
 }
-kit.rowHtml = rowHtml;
 function rowValue(r, raw) {
   if (r.type === 'bool') return !!raw;
   if (r.type === 'num') { let n = +raw; if (isNaN(n)) n = DEFAULTS[r.k] || 0; if (r.min != null) n = Math.max(r.min, n); if (r.max != null) n = Math.min(r.max, n); return n; }
   if (r.type === 'select') { const o = r.opts.find(([x]) => String(x) === String(raw)); return o ? o[0] : raw; }
   return String(raw);
 }
-kit.rowValue = rowValue;
 function bindRows(el) {
   $$('[data-set]', el).forEach(i => i.onchange = () => {
     const r = kit.SETTINGS.find(x => x.k === i.dataset.set); if (!r) return;
