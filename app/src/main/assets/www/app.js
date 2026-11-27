@@ -523,5 +523,5 @@ kit.remote.home = async () => {
   };
 };
 kit.remote.homeAct = async act => (act === 'keys_save' ? (save('keys', KEYS.slice().reverse().join('\n')) || '存檔失敗') : '');
-kit.remote.api('tbox', async () => ({ ok: true, info: getInfo(), keys: KEYS.slice(0, 60), split: SPLIT.slice(0, 10) }));
+kit.remote.api('tbox', async () => ({ ok: true, info: getInfo(), keys: KEYS.slice(0, 60), split: SPLIT.slice(0, 10), guide: G ? `進行中：第 ${G.i + 1} 步 ${STEPS[G.i]}` : guideText(), mic: MIC.slice(0, 10) }));
 })();
