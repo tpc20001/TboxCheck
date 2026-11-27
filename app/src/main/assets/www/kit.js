@@ -361,7 +361,7 @@ function drawRemote(box) {
   box.innerHTML = `<b>📡 遠端網頁</b><p class="mut small">在電腦（或手機）的瀏覽器打下面的網址，就能看體檢結果、LOG、上傳更新包。同一個 Wi-Fi／熱點才連得到；兩邊都裝 Tailscale 的話，用 100. 開頭那個在外面也能連。</p>
     <label class="srow"><div class="grow">開啟${st.on ? '　<span class="tag ok">開著</span>' : ''}</div><input type="checkbox" class="sw" id="rmOn" ${cfg.get('remote_on') ? 'checked' : ''}></label>
     <div class="srow"><div class="grow">埠<br><small class="mut">預設 ${kit.brand.web_port}，不要跟你其他程式撞到</small></div><input type="number" class="num" id="rmPort" value="${port}"></div>
-    <div class="srow"><div class="grow">登入 PIN<br><small class="mut">至少 4 碼；錯 5 次鎖 5 分鐘</small></div><input type="text" class="num" id="rmPin" value="${esc(pin)}" inputmode="numeric"></div>
+    <div class="srow"><div class="grow">登入 PIN${pin ? `　<b class="tb-pin">${esc(pin)}</b>` : ''}<br><small class="mut">沒設的話打開時自動產生；至少 4 碼，錯 5 次鎖 5 分鐘</small></div><input type="text" class="num" id="rmPin" value="${esc(pin)}" inputmode="numeric"></div>
     ${st.on ? urls || '<p class="mut">找不到盒子的 IP（沒連網？）</p>' : ''}`;
   $('#rmOn', box).onchange = e => { remoteSet(e.target.checked, +$('#rmPort', box).value, $('#rmPin', box).value.trim()); drawRemote(box); };
   $('#rmPort', box).onchange = () => { cfg.set('remote_port', +$('#rmPort', box).value || 0); if (cfg.get('remote_on')) { remoteSet(true); drawRemote(box); } };
@@ -370,10 +370,10 @@ function drawRemote(box) {
 function remoteSet(on, port, pin) {
   if (port) cfg.set('remote_port', port); if (pin != null) cfg.set('remote_pin', pin);
   if (!on) { call('remoteStop'); cfg.set('remote_on', false); keepAlive(); return; }
-  const p = cfg.get('remote_pin') || '';
-  if (p.length < 4) { kit.toast('先設 4 碼以上的 PIN'); cfg.set('remote_on', false); return; }
+  let p = cfg.get('remote_pin') || '';
+  if (p.length < 4) { p = String(1000 + Math.floor(Math.random() * 9000)); cfg.set('remote_pin', p); }   // 車上沒鍵盤：沒設就自動給一組
   const r = call('remoteStart', remotePort(), p);
-  if (r === 'OK') { cfg.set('remote_on', true); kit.toast('遠端網頁開了'); }
+  if (r === 'OK') { cfg.set('remote_on', true); kit.toast('遠端網頁開了，PIN ' + p, 5000); }
   else { cfg.set('remote_on', false); kit.toast(r || '（預覽）盒子上才能開'); }
   keepAlive();
 }
@@ -548,7 +548,7 @@ kit.act('log_clear', async () => { const f = $('#lgF').value; if (await kit.ask(
 kit.HELP = [
   ['選單', '左上 ☰ 選單；右上 📊 效能。每頁上面那排分頁可以直接跳。'],
   ['更新', '有新版會跳「☁ 有新版」→ 按 ⬇ 更新；新版開不起來會自動換回。沒網路：⟳ 版本與更新 → 選更新包 zip。'],
-  ['📡 遠端網頁', '⚙ 設定 → 📡 遠端網頁：設 PIN、打開，手機瀏覽器打上面的網址就能看體檢結果、LOG、上傳更新包。'],
+  ['📡 遠端網頁', '⚙ 設定 → 📡 遠端網頁：打開（PIN 自動產生，畫面上看得到），手機瀏覽器打上面的網址就能看體檢結果、LOG、上傳更新包。'],
   ['出問題時', '📜 LOG → 📦 匯出最近 7 天 → 傳給 Claude。閃退會自動重開。'],
 ];
 kit.page({
