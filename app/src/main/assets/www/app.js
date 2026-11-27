@@ -80,6 +80,7 @@ function spatial(dir) {
   else if (dir === 'Down' || dir === 'Up') document.scrollingElement.scrollBy(0, (dir === 'Down' ? 1 : -1) * vh * 0.5);
 }
 document.addEventListener('keydown', e => {
+  if (emb) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) embClose(); return; }
   if (crop) {                                  // 裁切格子：確認＝切換全螢幕，其他鍵＝離開
     e.preventDefault(); e.stopPropagation();
     if (e.repeat) return;
@@ -103,7 +104,7 @@ window.onRotate = s => {
 };
 // 返回鍵：裁切格子開著就先關掉
 const back0 = window.onBack;
-window.onBack = () => { if (crop) { cropClose(); return true; } return back0 ? back0() : false; };
+window.onBack = () => { if (emb) { embClose(); return true; } if (crop) { cropClose(); return true; } return back0 ? back0() : false; };
 // 換頁、開選單、彈出視窗之後，焦點放到合理的地方（不然旋鈕會不知道在哪）
 const go0 = kit.go;
 kit.go = (id, noHist) => {
@@ -294,7 +295,7 @@ function cropToggle() {
   cropLabel(); setTimeout(cropLabel, 500);
   kit.log.w('裁切測試：' + (cropImm ? '全螢幕' : '一般') + ` ${innerWidth}x${innerHeight}`); done('tb_crop');
 }
-addEventListener('resize', () => { if (crop) { document.documentElement.style.zoom = ''; cropLabel(); } });
+addEventListener('resize', () => { if (crop || emb) document.documentElement.style.zoom = ''; if (crop) cropLabel(); });
 kit.act('tb_crop_open', () => cropOpen());
 
 // =====================================================================
@@ -480,13 +481,26 @@ window.onSplit = s => {
 kit.page({
   id: 'tb_split', title: '⑤ 分割畫面', icon: '⑤',
   render(el) {
-    el.innerHTML = strip('tb_split') + `<div class="row tb-big"><button class="btn pri" data-act="tb_split_pair" data-arg="youtube|maps|bounds">左 YouTube｜右 地圖</button><button class="btn" data-act="tb_split_pair" data-arg="maps|youtube|bounds">左 地圖｜右 YouTube</button><button class="btn" data-act="tb_split_pair" data-arg="youtube|maps|am">方法二：am 指令</button><button class="btn" data-act="tb_split_adj">相鄰分割（實驗）</button></div>
+    el.innerHTML = strip('tb_split') + `<div class="row tb-big"><button class="btn pri" data-act="tb_split_pair" data-arg="youtube|maps|bounds">左 YouTube｜右 地圖</button><button class="btn" data-act="tb_split_pair" data-arg="maps|youtube|bounds">左 地圖｜右 YouTube</button><button class="btn" data-act="tb_split_pair" data-arg="youtube|maps|am">方法二：am 指令</button><button class="btn" data-act="tb_embed">方法三：App 內嵌網頁版</button><button class="btn" data-act="tb_split_adj">相鄰分割（實驗）</button></div>
       <div class="row"><button class="btn" data-act="tb_open" data-arg="youtube">只開 YouTube</button><button class="btn" data-act="tb_open" data-arg="maps">只開 Google 地圖</button></div>
       <div class="card"><p class="small">測之前先把 YouTube 和地圖從「最近使用」清掉，已經開著的視窗通常不會被搬動。第一個方法沒並排，再試「方法二」。<br>請回報：有沒有左右並排、各佔多大、旋鈕能不能在兩邊切換。結果也會記到 📜 LOG。</p>
       <pre id="tsLog" class="tb-log small">${esc(SPLIT.slice(0, 8).join('\n'))}</pre></div>`;
   },
 });
 kit.act('tb_split_pair', a => { if (!N) return preview(); const [l, r, how] = a.split('|'); call('splitPair', l, r, how); });
+// 方法三（計畫書路線 A）：在自己的 App 裡左右各放一個網頁版（YouTube 嵌入、Google 地圖嵌入），看順不順
+let emb = null;
+function embClose() { if (!emb) return; emb.remove(); emb = null; call('immersive', false); kit.fit(); setTimeout(() => focusIn($('#page')), 60); }
+kit.act('tb_embed', () => {
+  if (emb) return;
+  document.documentElement.style.zoom = '';
+  emb = document.createElement('div'); emb.id = 'tbEmb';
+  emb.innerHTML = `<iframe src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1&mute=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>
+    <iframe src="https://maps.google.com/maps?q=${encodeURIComponent('台北車站')}&z=15&output=embed"></iframe><div class="tb-embl">方法三：App 內嵌網頁版　按任何鍵離開</div>`;
+  document.body.appendChild(emb); call('immersive', true);
+  try { document.activeElement && document.activeElement.blur(); } catch (e) {}
+  window.onSplit('方法三：App 內嵌網頁版（左 YouTube 嵌入、右 Google 地圖嵌入）已打開，請看能不能播、順不順');
+});
 kit.act('tb_split_adj', () => { if (!N) return preview(); call('launchApp', 'youtube', 'adjacent'); });
 kit.act('tb_open', a => { if (!N) return preview(); call('launchApp', a, 'full'); });
 
