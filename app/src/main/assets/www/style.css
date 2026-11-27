@@ -113,7 +113,7 @@ button:focus,[data-go]:focus,[data-act]:focus,input:focus,select:focus,textarea:
 .card[tabindex]:focus,.nav-i:focus{transform:none}
 .nav-i:focus{outline-offset:-4px !important;box-shadow:none !important}
 .tb-strip{display:flex;flex-wrap:wrap;gap:8px;margin:-10px -10px 10px;padding:10px 10px 8px;position:sticky;top:calc(44px + env(safe-area-inset-top,0px));z-index:6;background:var(--bg)}
-.tb-tab{font-size:17px;padding:10px 16px;font-weight:700}
+.tb-tab{font-size:17px;padding:10px 13px;font-weight:700}
 .tb-tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .tb-big .btn{font-size:18px;padding:12px 20px}
 .tb-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:10px;align-items:start}

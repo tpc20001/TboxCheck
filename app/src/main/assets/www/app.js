@@ -26,6 +26,8 @@ window.APP = {
     // 下方左邊顯示盒子目前最高溫（每 5 秒；有 CPU／GPU 感測器就只看它們，射頻那類本來就比較燙），太熱一眼就看得到
     const temp = () => { const all = jcall('tboxTemps') || [], e = $('#fState'), cpu = all.filter(x => /cpu|gpu|soc/i.test(x.name)), t = cpu.length ? cpu : all; if (!e || !t.length) return; const m = t.reduce((a, b) => (b.c > a.c ? b : a)); e.textContent = `🌡 ${cpu.length ? 'CPU ' : ''}最高 ${m.c.toFixed(0)}°C（${m.name}）`; e.style.color = m.c >= 70 ? 'var(--warn)' : ''; };
     temp(); setInterval(kit.safe(temp, '溫度'), 5000);
+    // 一打開就是 🚗 車用畫面（設定可關）；熱更新後畫面重載也會再打開
+    if (kit.cfg.get('car_boot') && kit.has('carOpen') && !call('carActive')) setTimeout(carOpen, 800);
   },
 };
 
@@ -203,8 +205,17 @@ function done(id) {
   if (TESTS.slice(1).every(t => DONE.has(t[0]))) setTimeout(() => { const p = report(); kit.toast(p ? '🎉 五項都測完了，報告已存到 ' + p : '🎉 五項都測完了', 6000); }, 3000);
 }
 function strip(cur) {
-  return `<div class="tb-strip">${TESTS.map(([id, ic, n]) => `<button class="btn tb-tab ${id === cur ? 'on' : ''} ${DONE.has(id) ? 'ok' : ''}" data-go="${id}"${id === cur ? ' data-cur="1"' : ''}>${ic} ${n}</button>`).join('')}<button class="btn tb-tab danger" data-act="tb_exit">✕ 退出回原廠</button></div>`;
+  const tab = ([id, ic, n]) => `<button class="btn tb-tab ${id === cur ? 'on' : ''} ${DONE.has(id) ? 'ok' : ''}" data-go="${id}"${id === cur ? ' data-cur="1"' : ''}>${ic} ${n.replace(/測試|畫面|系統/g, '')}</button>`;   // 分頁上用短名字，一排放得下
+  return `<div class="tb-strip"><button class="btn tb-tab pri" data-act="car_open">🚗 車用</button>${tab(TESTS[0])}<button class="btn tb-tab" data-act="tb_upd">⟳ 更新</button>${TESTS.slice(1).map(tab).join('')}<button class="btn tb-tab danger" data-act="tb_exit">✕ 退出</button></div>`;
 }
+// ⟳ 更新：一鍵檢查雲端，有新版就直接下載（畫面更新馬上換；外殼更新會跳系統安裝畫面）
+kit.act('tb_upd', async () => {
+  if (!N) return preview();
+  kit.toast('☁ 檢查中…');
+  const r = await kit.cloudCheck(true);
+  if (r.kind === 'ui' || r.kind === 'shell') { kit.toast(r.msg + '，下載中…', 4000); const b = $('[data-act=cloud_go]'); if (b) b.click(); }
+  else kit.toast(r.msg || '好了', 4000);
+});
 kit.act('tb_exit', () => { if (!N) return kit.toast('（預覽）車上會回到原廠桌面'); if (DONE.size) report(); kit.log.w('退出回原廠（有測過就先自動存報告）'); call('goHome'); });
 kit.GROUPS[0] = ['體檢', '#20c997', TESTS.map(t => t[0])];
 
@@ -595,6 +606,51 @@ kit.act('tb_embed', () => {
   window.onSplit('內嵌網頁版（左 YouTube、右 Google 地圖）已打開，請看能不能播、順不順');
 });
 kit.act('tb_split_adj', () => { if (!N) return preview(); splitQ = '分割・相鄰'; call('launchApp', 'youtube', 'adjacent'); });
+
+// =====================================================================
+// 🚗 車用畫面：左 YouTube、右 Google 地圖、下面功能列（外殼 CarUi.kt 排版；功能列的網頁在這裡做，可以熱更新）
+// =====================================================================
+Object.assign(kit.DEFAULTS, { car_boot: true, car_ratio: 50, car_yt: 'https://m.youtube.com/', car_map: 'https://www.google.com/maps' });
+kit.SETTINGS.unshift({ sec: '🚗 車用畫面', k: 'car_boot', label: '打開 App 就直接進車用畫面', type: 'bool', help: '關掉＝先停在體檢首頁' });
+const CAR_BAR = () => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+html,body{margin:0;height:100%;background:#16181d;color:#e8eaed;font:600 22px system-ui,'Noto Sans TC',sans-serif;overflow:hidden}
+body{display:flex;align-items:center;gap:8px;padding:0 10px;box-sizing:border-box}
+button{font:inherit;color:inherit;background:#262a33;border:2px solid #3a3f4b;border-radius:12px;padding:6px 16px;height:78%;white-space:nowrap}
+button:focus{outline:4px solid #ffd400;outline-offset:1px}button.on{background:#20c997;border-color:#20c997;color:#000}
+button.go{border-color:#ffd400;animation:p 1s infinite alternate}@keyframes p{to{background:#5a4a00}}
+#s{margin-left:auto;font-size:18px;color:#9aa0aa;text-align:right;line-height:1.15}#t{font-size:26px;color:#fff}
+</style></head><body>
+<button id="yt" onclick="CAR.act('yt','')">📺 YouTube</button><button id="mp" onclick="CAR.act('map','')">🗺 地圖</button>
+<button id="ra" onclick="CAR.act('ratio','')">↔ 50:50</button><button onclick="CAR.act('mapsApp','')">🧭 導航 App</button>
+<button onclick="CAR.act('ytBack','')">↩ 影片上一頁</button><button onclick="CAR.act('reload','')">⟳ 重載</button>
+<button onclick="CAR.act('update','')">☁ 更新</button><button onclick="CAR.act('exit','')">🔧 體檢 App</button>
+<div id="s"><div id="t"></div><div id="h">推旋鈕上／左＝YouTube、右＝地圖、返回＝回這排</div></div>
+<script>
+const B=[...document.querySelectorAll('button')];
+function mv(d){const i=B.indexOf(document.activeElement);B[(i<0?0:i+d+B.length)%B.length].focus();}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();mv(1)}else if(e.key==='ArrowLeft'){e.preventDefault();mv(-1)}
+ else if(e.key==='ArrowUp'){e.preventDefault();CAR.act('yt','')}});
+window.onCar=s=>{yt.classList.toggle('on',s.focus==='yt');mp.classList.toggle('on',s.focus==='map');
+ ra.textContent=s.ratioMode?'↔ 轉旋鈕調整 '+s.ratio+':'+(100-s.ratio)+'，按下完成':'↔ '+s.ratio+':'+(100-s.ratio);ra.classList.toggle('go',!!s.ratioMode);
+ h.textContent=s.ratioMode?'順轉＝YouTube 變大，逆轉＝變小':s.focus==='bar'?'推旋鈕上／左＝YouTube、右＝地圖、返回＝回這排':'在'+(s.focus==='yt'?' YouTube':'地圖')+'裡：轉、推＝方向，按＝確定，返回＝回這排';
+ if(s.focus==='bar'&&!B.includes(document.activeElement))B[0].focus();};
+const clk=()=>{const d=new Date();t.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};clk();setInterval(clk,10000);
+setInterval(()=>{if(!B.includes(document.activeElement)&&document.hasFocus())B[0].focus();},500);
+onCar({focus:'bar',ratio:${+kit.cfg.get('car_ratio') || 50},ratioMode:false});B[0].focus();
+</script></body></html>`;
+function carOpen() {
+  if (!kit.has('carOpen')) return preview();
+  call('carOpen', CAR_BAR(), +kit.cfg.get('car_ratio') || 50, kit.cfg.get('car_yt') || '', kit.cfg.get('car_map') || '', 64);
+  kit.log.w('🚗 打開車用畫面');
+}
+kit.act('car_open', carOpen);
+window.onCarRatio = r => { kit.cfg.set('car_ratio', Math.max(20, Math.min(80, +r || 50))); kit.log.w('🚗 比例 ' + r + ':' + (100 - r)); };
+window.onCarClosed = () => setTimeout(() => focusIn($('#page')), 100);
+window.onCarAct = s => {
+  const o = JSON.parse(s);
+  if (o.name === 'mapsApp') call('launchApp', 'maps', 'full');
+  else if (o.name === 'update') { call('carClose'); setTimeout(() => { const b = $('[data-act=tb_upd]'); if (b) b.click(); }, 300); }
+};
 
 // =====================================================================
 // 說明、📡 遠端網頁

@@ -53,7 +53,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() { super.onResume(); Host.js("onResume", "") }
     override fun onPause() { super.onPause(); Host.js("onPause", "") }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); incoming(i) }
-    override fun onDestroy() { closeEmbed(false); Host.detach(this); super.onDestroy() }    // WebView 不關，背景工作照跑
+    override fun onDestroy() { closeEmbed(false); CarUi.close(this, false); Host.detach(this); super.onDestroy() }    // WebView 不關，背景工作照跑
 
     @Deprecated("畫面先決定要不要處理返回鍵（關掉彈出視窗、回上一頁）")
     override fun onBackPressed() { Host.back { used -> if (!used) moveTaskToBack(true) } }
@@ -140,6 +140,7 @@ class MainActivity : AppCompatActivity() {
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         Tbox.onKey(e)
         if (embedView != null) { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) closeEmbed(true); return true }   // 內嵌網頁開著：任何鍵＝關掉
+        if (CarUi.active) return CarUi.onKey(this, e) || super.dispatchKeyEvent(e)   // 🚗 車用畫面開著：它先處理
         if (Tbox.capturing()) { Tbox.bump(); return true }
         // 有些車機的旋鈕送「下一個／上一個」鍵：一樣當成旋轉
         val rot = when (e.keyCode) { KeyEvent.KEYCODE_NAVIGATE_NEXT -> "1"; KeyEvent.KEYCODE_NAVIGATE_PREVIOUS -> "-1"; else -> "" }
@@ -157,9 +158,9 @@ class MainActivity : AppCompatActivity() {
             val hx = ev.getAxisValue(MotionEvent.AXIS_HAT_X); val hy = ev.getAxisValue(MotionEvent.AXIS_HAT_Y)
             val x = (if (hx != 0f) hx else ev.getAxisValue(MotionEvent.AXIS_X)).roundToInt().coerceIn(-1, 1)
             val y = (if (hy != 0f) hy else ev.getAxisValue(MotionEvent.AXIS_Y)).roundToInt().coerceIn(-1, 1)
-            if ((x != hatX || y != hatY) && embedView == null) {
+            if ((x != hatX || y != hatY) && embedView == null) {   // 車用畫面開著就交給它
                 val dir = when { y < 0 -> "Up"; y > 0 -> "Down"; x < 0 -> "Left"; x > 0 -> "Right"; else -> "" }
-                if (dir.isNotEmpty()) Host.js("onPush", dir)
+                if (dir.isNotEmpty()) { if (CarUi.active) CarUi.onPush(dir) else Host.js("onPush", dir) }
             }
             hatX = x; hatY = y
             if (Tbox.capturing()) Tbox.bump()
@@ -170,7 +171,7 @@ class MainActivity : AppCompatActivity() {
         if (ev.actionMasked == MotionEvent.ACTION_SCROLL) {
             val d = if (ev.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)) -ev.getAxisValue(MotionEvent.AXIS_SCROLL)
                 else -ev.getAxisValue(MotionEvent.AXIS_VSCROLL)
-            if (d != 0f) { Host.js("onRotate", if (d > 0) "1" else "-1"); return true }
+            if (d != 0f) { if (CarUi.active) CarUi.onRotate(if (d > 0) 1 else -1) else Host.js("onRotate", if (d > 0) "1" else "-1"); return true }
         }
         return super.dispatchGenericMotionEvent(ev)
     }

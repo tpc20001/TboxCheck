@@ -209,6 +209,10 @@ class Bridge {
     @JavascriptInterface fun goHome() = Tbox.goHome()
     /** ⑤ 內嵌網頁（另一個 WebView，有 https 來源）；任何鍵關掉 → onEmbedClosed */
     @JavascriptInterface fun embedShow(html: String) { onAct { it.embed(html) } }
+    /** 🚗 車用畫面（CarUi.kt）：bar＝功能列網頁；ratio＝左邊 %；網址空字串用預設；barDp＝功能列高度 → 關掉回 onCarClosed、比例回 onCarRatio */
+    @JavascriptInterface fun carOpen(bar: String, ratio: Int, ytUrl: String, mapUrl: String, barDp: Int) { onAct { CarUi.open(it, bar, ratio, ytUrl, mapUrl, barDp) } }
+    @JavascriptInterface fun carClose() { onAct { CarUi.close(it, false) } }
+    @JavascriptInterface fun carActive(): Boolean = CarUi.active
     /** 開 App：alias＝youtube／maps／套件名稱；mode＝full／left／right／adjacent／am → 結果回 onSplit */
     @JavascriptInterface fun launchApp(alias: String, mode: String) = Tbox.launch(alias, mode)
     /** how＝bounds 或 am */
