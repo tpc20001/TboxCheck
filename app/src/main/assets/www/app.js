@@ -207,7 +207,7 @@ function report() {
   return save('report', [`Tbox 體檢報告 ${new Date().toLocaleString('zh-TW')}　畫面 ${kit.uiVer}`,
     '== 效能（存報告當下）==', JSON.stringify(kit.perf.cur),
     '== 系統資訊 ==', infoText(getInfo()), '== 麥克風 ==', MIC.join('\n') || '（沒測）',
-    '== 分割畫面 ==', SPLIT.slice().reverse().join('\n') || '（沒測）', '== 引導測試（實體動作 → 代碼）==', guideText() || '（沒測）', '== 按鍵對照（自動整理）==', sumText() || '（沒測）', '== 按鍵（舊→新）==', KEYS.slice().reverse().join('\n') || '（沒測）'].join('\n\n'));
+    '== 分割畫面 ==', SPLIT.slice().reverse().join('\n') || '（沒測）', '== 引導測試結論 ==', verdict() || '（沒測）', '== 引導測試（實體動作 → 代碼）==', guideText() || '（沒測）', '== 按鍵對照（自動整理）==', sumText() || '（沒測）', '== 按鍵（舊→新）==', KEYS.slice().reverse().join('\n') || '（沒測）'].join('\n\n'));
 }
 kit.act('tb_report', () => { if (!N) return preview(); const p = report(); txt('hmMsg', p ? '已存到 ' + p + '（傳給 Claude 就好）' : '存檔失敗'); });
 
@@ -396,13 +396,25 @@ function guideEnd() {
   drawGuide();
 }
 const guideText = () => GUIDE.map(r => `${r.step}　→　${r.got.join('、') || '沒收到'}`).join('\n');
+// 引導測試結論：這些動作能不能直接拿來操作（之後做正式介面要知道）
+function verdict() {
+  if (!GUIDE.length) return '';
+  const g = i => (GUIDE[i] ? GUIDE[i].got.join(' ') : ''), ok = (i, re) => re.test(g(i));
+  const turn = /旋鈕|滾輪|DPAD|TAB|NAVIGATE/, push = (i, k) => ok(i, new RegExp('DPAD_' + k));
+  return [
+    `旋轉：${ok(0, turn) && ok(1, turn) ? '✅ 可以直接用' : /cursor|游標|scroll/i.test(g(0) + g(1)) ? '⚠ 被變成游標／滑鼠，要另外處理' : '❌ 收不到'}`,
+    `按下：${ok(2, /ENTER|DPAD_CENTER|BUTTON_A|SPACE/) ? '✅ 可以當「確定」' : '❌ 收不到確定鍵'}`,
+    `推：${['UP', 'DOWN', 'LEFT', 'RIGHT'].map((k, n) => '上下左右'[n] + (push(4 + n, k) ? '✅' : '❌')).join(' ')}`,
+    `返回：${ok(8, /BACK|ESCAPE/) ? '✅' : '❌'}　方向盤鍵：${[10, 11, 12, 13, 14].filter(i => g(i) && !/背景/.test(g(i))).length}／5 個收得到`,
+  ].join('\n');
+}
 function drawGuide() {
   const e = $('#tkGuide'); if (!e) return;
   if (G) {
     const left = Math.max(0, Math.ceil((G.t + STEP_WAIT - Date.now()) / 1000));
     e.innerHTML = `<div class="card tb-guide"><small class="mut">第 ${G.i + 1}／${STEPS.length} 步　${G.hit ? '收到了…' : `${left} 秒內沒動作就跳過`}</small>
       <div class="tb-ask">請：${esc(STEPS[G.i])}</div><div class="mut small">${esc(G.res[G.i].got.join('、'))}</div></div>`;
-  } else e.innerHTML = GUIDE.length ? `<div class="card"><b>🧭 引導測試結果</b><table class="tb-tbl"><tbody>${GUIDE.map(r => `<tr><td>${esc(r.step)}</td><td>${esc(r.got.join('、')) || '<span class="mut">沒收到</span>'}</td></tr>`).join('')}</tbody></table></div>` : '';
+  } else e.innerHTML = GUIDE.length ? `<div class="card"><b>🧭 引導測試結果</b><pre class="tb-verdict">${esc(verdict())}</pre><table class="tb-tbl"><tbody>${GUIDE.map(r => `<tr><td>${esc(r.step)}</td><td>${esc(r.got.join('、')) || '<span class="mut">沒收到</span>'}</td></tr>`).join('')}</tbody></table></div>` : '';
 }
 setInterval(() => {
   if (!G) return;
