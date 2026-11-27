@@ -109,9 +109,9 @@ kit.toast = (msg, ms) => { const t = $('#toast'); if (!t) return; t.textContent 
 window.onToast = m => kit.toast(m);
 
 /** 彈出視窗：kit.sheet('標題', 'HTML') → 回傳內容元素；kit.closeSheet() */
-kit.sheet = (title, html, opt) => {
+kit.sheet = (title, html) => {
   const s = $('#sheet');
-  s.innerHTML = `<div class="sh-box ${opt && opt.wide ? 'wide' : ''}"><div class="sh-h"><b>${esc(title)}</b><button class="ib" data-act="sheet_close">✕</button></div><div class="sh-c">${html}</div></div>`;
+  s.innerHTML = `<div class="sh-box"><div class="sh-h"><b>${esc(title)}</b><button class="ib" data-act="sheet_close">✕</button></div><div class="sh-c">${html}</div></div>`;
   s.hidden = false; return $('.sh-c', s);
 };
 kit.closeSheet = () => { const s = $('#sheet'); s.hidden = true; s.innerHTML = ''; };
