@@ -11,7 +11,6 @@ import android.speech.RecognizerIntent
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -28,23 +27,8 @@ import org.json.JSONObject
  * 真正的畫面和邏輯都在 www（熱更新的那一包）。
  */
 class MainActivity : AppCompatActivity() {
-    private var pickTag = ""
-
     private val pickZipL = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri == null) Host.js("onUpdInfo", "{\"ok\":false,\"cancel\":true}") else takeZip(uri, "file")
-    }
-    private val pickTextL = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        val tag = pickTag
-        if (uri == null) { Host.js("onPicked", JSONObject().put("tag", tag).put("ok", false).toString()); return@registerForActivityResult }
-        Host.io.launch {
-            val r = try {
-                val name = DocumentFile.fromSingleUri(this@MainActivity, uri)?.name ?: ""
-                val bytes = contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-                if (bytes.size > 20_000_000) throw Exception("檔案太大")
-                JSONObject().put("tag", tag).put("ok", true).put("name", name).put("text", String(bytes, Charsets.UTF_8))
-            } catch (e: Exception) { JSONObject().put("tag", tag).put("ok", false).put("msg", e.message ?: "") }
-            Host.js("onPicked", r.toString())
-        }
     }
     private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { Host.js("onResume", "") }
     private val micPermL = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> Host.js("onMicPerm", ok.toString()) }
@@ -96,7 +80,6 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- 給 Bridge 叫的（一定在主執行緒）
     fun pickZip() { try { pickZipL.launch("*/*") } catch (e: Exception) { KLog.err("選更新包", e) } }
-    fun pickText(tag: String, mime: String) { pickTag = tag; try { pickTextL.launch(mime.ifEmpty { "*/*" }) } catch (e: Exception) { KLog.err("選檔案", e) } }
     fun askNotify() {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -110,8 +93,6 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {}
     }
     /** 🏠 封面用：最近使用畫面看不到內容、不能截圖 */
-    fun secure(on: Boolean) { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
-    fun keepOn(on: Boolean) { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
 
     // ---------- Tbox 體檢
     fun askMic() { try { micPermL.launch(Manifest.permission.RECORD_AUDIO) } catch (e: Exception) { KLog.err("要麥克風權限", e) } }

@@ -9,9 +9,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
-import android.os.Process
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.provider.MediaStore
 import android.provider.Settings
 import android.webkit.JavascriptInterface
@@ -88,9 +85,6 @@ class Bridge {
 
     // ---------- 手機狀態
     @JavascriptInterface fun perf(): String = Sys.perf(c)
-    @JavascriptInterface fun net(): String = Sys.net(c)
-    @JavascriptInterface fun ips(): String = Sys.ips()
-    @JavascriptInterface fun apps(): String = Sys.apps(c)
     @JavascriptInterface fun crashInfo(): String = Crash.info()
     @JavascriptInterface fun crashClearPause() = Crash.clearPause()
     @JavascriptInterface fun setAutoRestart(on: Boolean) { App.prefs().edit().putBoolean("auto_restart", on).apply() }
@@ -100,22 +94,12 @@ class Bridge {
     @JavascriptInterface fun keepAlive(on: Boolean, title: String, text: String) {
         Notify.title = title.take(80); Notify.text = text.take(160); Notify.keep(c, on)
     }
-    @JavascriptInterface fun notify(title: String, text: String) = Notify.msg(c, title, text)
     @JavascriptInterface fun toBack() { onAct { it.moveTaskToBack(true) } }
 
     // ---------- 畫面
     @JavascriptInterface fun bars(hex: String, light: Boolean) { onAct { it.bars(hex, light) } }
-    @JavascriptInterface fun secure(on: Boolean) { onAct { it.secure(on) } }
-    @JavascriptInterface fun keepOn(on: Boolean) { onAct { it.keepOn(on) } }
-    @JavascriptInterface fun vibrate(ms: Int) {
-        try { (c.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).vibrate(VibrationEffect.createOneShot(ms.toLong().coerceIn(10, 500), VibrationEffect.DEFAULT_AMPLITUDE)) } catch (_: Exception) {}
-    }
     @JavascriptInterface fun copy(t: String) { Host.main.post { (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("text", t)) } }
-    @JavascriptInterface fun paste(): String = try {
-        (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.getItemAt(0)?.coerceToText(c)?.toString() ?: ""
-    } catch (_: Exception) { "" }
     @JavascriptInterface fun openUrl(u: String) = Host.openUrl(u)
-    @JavascriptInterface fun shareText(t: String) { start(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "分享")) }
 
     // ---------- 權限
     @JavascriptInterface fun askNotify() { onAct { it.askNotify() } }
@@ -123,7 +107,6 @@ class Bridge {
     @JavascriptInterface fun appSettings() { start(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName))) }
 
     // ---------- 檔案
-    @JavascriptInterface fun pickText(tag: String, mime: String) { onAct { it.pickText(tag, mime) } }
     /** 存一個文字檔到「下載/<App 名稱>/」，回傳位置（空字串＝失敗） */
     @JavascriptInterface fun saveDownload(name: String, text: String, mime: String): String = try {
         val folder = Host.brand().optString("name", "AndroidKit").replace(Regex("[\\\\/:*?\"<>|]"), "_")
@@ -183,8 +166,6 @@ class Bridge {
     @JavascriptInterface fun updDiscard() { Host.pendingZip().delete() }
     @JavascriptInterface fun updRollback() { Host.main.post { Host.rollback("手動換回上一版") } }
     @JavascriptInterface fun updBuiltin() { Host.main.post { Host.resetBuiltin() } }
-    @JavascriptInterface fun reload() { Host.main.post { Host.loadUi() } }
-    @JavascriptInterface fun restart() { Crash.restart(c, 800); Host.main.postDelayed({ Process.killProcess(Process.myPid()) }, 300) }
 
     // ---------- 更新：外殼（APK）→ onApk {ok, stage, pct, msg}
     @JavascriptInterface fun apkInstall(url: String, sha256: String) {

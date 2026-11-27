@@ -1,6 +1,6 @@
 # AI 開發指南（先讀這份再動手）
 
-> **這個專案是 Tbox 體檢（TboxCheck）**：從 AndroidKit 改來，已經**拿掉**背景工作（kit.kind／kit.jobs）、⚖ 自動讓路、🧪 實驗工作區、🖥 後台頁、使用情形存取、忽略省電權限和 SQLite 資料庫（Db.kt／kit.db，資料都用 kit.data 存）。下面講到這些的段落請略過。
+> **這個專案是 Tbox 體檢（TboxCheck）**：從 AndroidKit 改來，已經**拿掉**背景工作（kit.kind／kit.jobs）、⚖ 自動讓路、🧪 實驗工作區、🖥 後台頁、使用情形存取、忽略省電權限、SQLite 資料庫（資料都用 kit.data 存），以及外殼的 pickText／vibrate／keepOn／secure／paste／shareText／reload／restart／notify／net／ips／apps。下面講到這些的段落請略過。
 > 這個 App 的功能在 `app.js`（旋鈕焦點、五個測試頁、報告）；原生功能在 `Tbox.kt`，由 `Bridge.kt` 轉接。
 
 
@@ -169,7 +169,6 @@ kit.onCfg('scan_depth', (新, 舊) => { … });   // 改了要馬上做什麼（
 ### 4.4 資料
 - **小東西（JSON）**：`kit.data.get('名字', 預設值)`、`kit.data.set('名字', 值)` → `files/Data/名字.json`。
 - 這版沒有 SQLite（拿掉了）；要的話從 AndroidKit 原版搬回 `Db.kt` 和 `kit.db`。
-- **讓使用者選檔案**：`kit.call('pickText', '標籤', 'application/json')` ＋ `kit.onPicked('標籤', r => { r.ok, r.name, r.text })`（文字檔，最大 20 MB）。
 - **存到「下載」**：`kit.call('saveDownload', '檔名.txt', 文字, 'text/plain')` → 回傳位置。
 
 ### 4.5 網路
