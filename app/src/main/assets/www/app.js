@@ -548,10 +548,7 @@ kit.act('tb_split_adj', () => { if (!N) return preview(); call('launchApp', 'you
 // =====================================================================
 // 說明、📡 遠端網頁
 // =====================================================================
-kit.HELP.unshift(
-  ['Tbox 體檢', '在車上只用旋鈕測五件事：① 系統資訊 ② 畫面裁切 ③ 每個按鍵的代碼 ④ 麥克風 ⑤ 分割畫面。每頁上面那排按鈕可以直接切換；右邊「✕ 退出回原廠」回到 CarlinKit 原本的桌面。'],
-  ['紀錄在哪', '首頁「📦 全部存成一份報告」會把系統資訊、麥克風、分割畫面、按鍵紀錄存成一個檔，放在「下載/' + esc(kit.brand.name) + '」。所有事件也都記在 📜 LOG。'],
-);
+kit.HELP.unshift(['Tbox 體檢', '五項測試照首頁的順序做；測完按首頁「📦 存成一份報告」，檔案在「下載/' + esc(kit.brand.name) + '」，傳給 Claude。']);
 kit.remote.home = async () => ({ cards: [{ title: '已測', value: `${DONE.size}／5`, sub: '頁' }, { title: '按鍵紀錄', value: String(KEYS.length), sub: '筆' }], buttons: [{ label: '📦 存成一份報告', act: 'report' }] });
 kit.remote.homeAct = async () => report() || '存檔失敗';
 kit.remote.api('tbox', async () => ({ ok: true, info: getInfo(), keys: KEYS.slice(0, 60), split: SPLIT.slice(0, 10), guide: G ? `進行中：第 ${G.i + 1} 步 ${STEPS[G.i]}` : guideText(), mic: MIC.slice(0, 10) }));

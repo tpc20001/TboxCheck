@@ -188,7 +188,7 @@ kit.page = p => { if (!PAGES[p.id]) pageOrder.push(p.id); PAGES[p.id] = Object.a
 kit.GROUPS = [
   ['主要', '#e51e63', ['home']],
   ['系統', '#4dabf7', ['perf', 'set', 'upd', 'log']],
-  ['其他', '#868e96', ['lab', 'help']],
+  ['其他', '#868e96', ['help']],
 ];
 const nav = kit.nav = { cur: '', hist: [], badges: {} };
 /** 選單右邊的小數字：kit.nav.badge('頁id', '3')（空字串＝拿掉） */
