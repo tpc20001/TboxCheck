@@ -61,8 +61,8 @@ $('#theme').onclick = () => { const l = document.documentElement.dataset.theme =
 document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
 
 // 分頁：rXxx(again) 每 2 秒用 again=true 再叫一次（只想畫一次的開頭寫 if (again) return）
-const TABS = [['home', '首頁'], ['tbox', '體檢'], ['log', 'LOG'], ['upd', '更新']];
-let cur = localStorage.getItem('tab') || 'home';
+const TABS = [['tbox', '體檢報告'], ['home', '狀態'], ['log', 'LOG'], ['upd', '更新']];
+let cur = localStorage.getItem('tab') || 'tbox';
 function drawTabs() { $('#tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" class="${k === cur ? 'on' : ''}">${n}</button>`).join(''); }
 $('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; cur = b.dataset.tab; localStorage.setItem('tab', cur); drawTabs(); render(false); };
 const R = {};
