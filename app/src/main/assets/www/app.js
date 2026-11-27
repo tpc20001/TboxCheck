@@ -412,10 +412,11 @@ function verdict() {
 }
 function drawGuide() {
   const e = $('#tkGuide'); if (!e) return;
+  $('#tkLast').hidden = !!G;   // 引導中：大字由下面的卡片顯示
   if (G) {
     const left = Math.max(0, Math.ceil((G.t + STEP_WAIT - Date.now()) / 1000));
     e.innerHTML = `<div class="card tb-guide"><small class="mut">第 ${G.i + 1}／${STEPS.length} 步　${G.hit ? '收到了…' : `${left} 秒內沒動作就跳過`}　（返回連按 3 下＝離開）</small>
-      <div class="tb-ask">請：${esc(STEPS[G.i])}</div><div class="mut small">${esc(G.res[G.i].got.join('、'))}</div></div>`;
+      <div class="tb-pg"><i style="width:${Math.round(G.i / STEPS.length * 100)}%"></i></div><div class="tb-ask">請：${esc(STEPS[G.i])}</div><div class="mut small">${esc(G.res[G.i].got.join('、'))}</div></div>`;
   } else e.innerHTML = GUIDE.length ? `<div class="card"><b>🧭 引導測試結果</b><pre class="tb-verdict">${esc(verdict())}</pre><table class="tb-tbl"><tbody>${GUIDE.map(r => `<tr><td>${esc(r.step)}</td><td>${esc(r.got.join('、')) || '<span class="mut">沒收到</span>'}</td></tr>`).join('')}</tbody></table></div>` : '';
 }
 setInterval(() => {
