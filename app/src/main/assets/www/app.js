@@ -249,18 +249,18 @@ function infoCards(i) {
   if (!i) return '<div class="card"><p class="mut">（預覽沒有外殼，車上才看得到）</p></div>';
   const d = i.display || {}, s = i.system || {}, m = i.multi || {}, au = i.audio || {}, nIn = (au.inputs || []).length;
   const chip = (t, ok) => `<span class="tag ${ok ? 'ok' : 'warn'}">${esc(t)}</span>`;
-  return `<div class="row tb-chips">${chip(`${d.realW}×${d.realH}`, 1)}${chip(`${d.dpi} dpi`, 1)}${chip('Android ' + s.android, 1)}${chip('自由視窗' + yn(m.freeformFeature), m.freeformFeature)}${chip('語音辨識' + yn(au.speech), au.speech)}${chip('收音 ' + nIn + ' 個', nIn)}</div>
+  return `<div class="row tb-chips"><button class="btn sm" data-act="tb_info_re">↻ 重新整理</button>${chip(`${d.realW}×${d.realH}`, 1)}${chip(`${d.dpi} dpi`, 1)}${chip('Android ' + s.android, 1)}${chip('自由視窗' + yn(m.freeformFeature), m.freeformFeature)}${chip('語音辨識' + yn(au.speech), au.speech)}${chip('收音 ' + nIn + ' 個', nIn)}</div>
   <div class="tb-cols">${infoSecs(i).map(([t, rows]) => `<div class="card" tabindex="0"><b>${esc(t)}</b>${kvs(rows.length ? rows : [['', '沒有']])}</div>`).join('')}</div>`;
 }
 const infoText = i => (i ? infoSecs(i).map(([t, rows]) => `【${t}】\n` + rows.map(([k, v]) => `  ${k ? k + '：' : ''}${v == null || v === '' ? '—' : v}`).join('\n')).join('\n') : '（沒有資料）');
 kit.page({
   id: 'tb_info', title: '系統資訊', icon: '①',
   render(el) {
-    el.innerHTML = strip('tb_info') + `<div class="row"><button class="btn" data-act="tb_info_re">↻ 重新整理</button><span id="tiMsg" class="mut small"></span></div><div id="tiBody"></div>`;
+    el.innerHTML = strip('tb_info') + '<div id="tiBody"></div>';
     $('#tiBody', el).innerHTML = infoCards(getInfo()); if (INFO) done('tb_info');
   },
 });
-kit.act('tb_info_re', () => { const b = $('#tiBody'); if (b) b.innerHTML = infoCards(getInfo()); txt('tiMsg', '已更新 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); });
+kit.act('tb_info_re', () => { const b = $('#tiBody'); if (b) b.innerHTML = infoCards(getInfo()); focusEl($('[data-act=tb_info_re]')); kit.toast('已更新'); });
 
 // =====================================================================
 // ② 裁切測試：鋪滿 1～1000 號格子（50 欄 × 20 列），四邊上紅、下綠、左藍、右黃
