@@ -454,7 +454,10 @@ window.onSpeech = s => {
       micRes(l[0] || '（沒有結果）');
       micSt(l.length > 1 ? '完成。其他候選：' + l.slice(1, 4).join('／') : '完成');
       micLog(`語音結果${o.ui ? '（Google 介面）' : ''}：${l.join(' | ') || '無'}`);
-    } else if (o.type === 'error') { micSt('錯誤：' + (o.msg || o.code)); micLog('語音錯誤：' + (o.msg || o.code)); }
+    } else if (o.type === 'error') {
+      micSt('錯誤：' + (o.msg || o.code)); micLog('語音錯誤：' + (o.msg || o.code));
+      if (o.code == null && /沒有可用/.test(o.msg || '')) { micSt('這台沒有背景語音辨識，改開 Google 語音介面…'); call('speechUi', 'zh-TW'); }
+    }
   } catch (e) { kit.log.err('語音', e); }
 };
 window.onMicLevel = s => {
