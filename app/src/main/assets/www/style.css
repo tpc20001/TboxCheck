@@ -83,15 +83,6 @@ body.drawer #scrim{display:block}
 .sw:checked{background:var(--acc)} .sw:checked::after{left:21px}
 
 /* 後台 */
-.krow{padding:10px 0;border-top:1px solid var(--line)}
-.krow:first-child{border-top:0}
-.kn{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
-.kn small{margin-left:auto}
-.bar-p{height:6px;border-radius:999px;background:var(--surf2);overflow:hidden;margin:6px 0}
-.bar-p i{display:block;height:100%;background:var(--acc);transition:width .4s}
-.jrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
-.jrow:first-child{border-top:0}
-.jrow.fail b{color:var(--bad)} .jrow.done b{color:var(--ok)} .jrow.stop b{color:var(--mut)}
 
 /* 效能 */
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:10px}
@@ -105,8 +96,6 @@ canvas{width:100%;display:block}
 .kv span{color:var(--mut)}
 .cl{padding:8px 0;border-top:1px solid var(--line)} .cl:first-child{border-top:0}
 .logt{white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:calc(var(--vh,1vh)*60);overflow:auto;margin:8px 0 0}
-.list{max-height:calc(var(--vh,1vh)*55);overflow:auto;margin-top:8px}
-.li{display:flex;flex-direction:column;align-items:flex-start;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:9px 4px;text-align:left}
 
 /* 下方狀態列 */
 .foot{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;gap:8px;height:calc(40px + env(safe-area-inset-bottom,0px));padding:0 8px env(safe-area-inset-bottom,0px);background:var(--surf);border-top:1px solid var(--line);font-size:12px}
@@ -125,7 +114,7 @@ canvas{width:100%;display:block}
 /* 封面 */
 
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(52px + env(safe-area-inset-bottom,0px));z-index:90;background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13.5px;max-width:calc(100% - 32px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3)}
-@media (prefers-reduced-motion:reduce){#drawer,.sw,.sw::after,.bar-p i{transition:none}}
+@media (prefers-reduced-motion:reduce){#drawer,.sw,.sw::after{transition:none}}
 .srow input[type=text]{flex:0 0 48%;width:48%}
 
 /* ===== Tbox 體檢：車機寬螢幕、旋鈕操作（焦點要一眼看得到） ===== */

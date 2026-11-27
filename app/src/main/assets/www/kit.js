@@ -60,7 +60,6 @@ kit.loadText = loadText;
 // =====================================================================
 const DEFAULTS = {
   theme: 'dark', zoom: 100,
-  secure_recent: false,
   auto_restart: true, freeze_sec: 2,
   keep_alive: true,
   remote_on: false, remote_port: 0, remote_pin: '',
@@ -283,7 +282,6 @@ kit.act('zoom', async () => {
 // 🌙 縮到背景
 // =====================================================================
 kit.act('to_back', () => { if (!N) return kit.toast('（預覽）車上會縮到背景'); call('toBack'); });
-kit.onCfg('secure_recent', v => call('secure', !!v));
 
 // =====================================================================
 // 畫面卡住紀錄：計時器晚了超過門檻秒數 → ui_freeze_log.txt（記最後在做什麼）
@@ -359,7 +357,6 @@ function drawChart(cv) {
 kit.SETTINGS = [];
 kit.setting = row => kit.SETTINGS.push(row);
 [
-  { sec: '一般', k: 'secure_recent', label: '最近使用畫面不顯示內容、不能截圖', type: 'bool' },
   { sec: '一般', k: 'auto_restart', label: '閃退自動重開', type: 'bool', help: '10 分鐘內第 3 次閃退就不再重開', remote: true },
   { sec: '一般', k: 'freeze_sec', label: '畫面卡住超過幾秒記到 LOG', type: 'num', min: 1, max: 30, unit: '秒' },
   { sec: '一般', k: 'keep_alive', label: '遠端網頁開著時顯示常駐通知（切到背景才不會被系統關掉）', type: 'bool', remote: true },
@@ -396,9 +393,7 @@ kit.page({
   render(el) {
     const secs = []; kit.SETTINGS.forEach(r => { if (!secs.includes(r.sec)) secs.push(r.sec); });
     el.innerHTML = secs.map(s => `<div class="card"><b>${esc(s)}</b>${kit.SETTINGS.filter(r => r.sec === s).map(rowHtml).join('')}</div>`).join('') +
-      `<div class="card" id="permBox"></div><div class="card" id="remoteBox"></div><div class="card" id="cloudBox"></div>
-       <div class="card"><b>備份</b><p class="mut small">設定存在 App 自己的資料夾，熱更新、換外殼都不會動。換手機或重灌前先匯出。</p>
-       <div class="row"><button class="btn" data-act="cfg_export">📤 匯出設定</button><button class="btn" data-act="cfg_import">📥 還原設定</button></div></div>`;
+      `<div class="card" id="permBox"></div><div class="card" id="remoteBox"></div><div class="card" id="cloudBox"></div>`;
     bindRows(el); drawPerm($('#permBox', el)); drawRemote($('#remoteBox', el)); drawCloud($('#cloudBox', el));
   },
 });
@@ -413,26 +408,6 @@ kit.act('ask_notify', () => call('askNotify'));
 kit.act('ask_install', () => call('askInstall'));
 kit.act('app_settings', () => call('appSettings'));
 window.onResume = () => { if (nav.cur === 'set') kit.redraw(); };
-
-kit.act('cfg_export', () => {
-  const name = `${kit.brand.id}_設定_${new Date().toISOString().slice(0, 10)}.json`;
-  const text = JSON.stringify({ app: kit.brand.id, ver: kit.uiVer, t: now(), settings: cfg.data }, null, 1);
-  const p = call('saveDownload', name, text, 'application/json');
-  if (p) kit.toast('存到 ' + p); else if (!N) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text])); a.download = name; a.click(); } else kit.toast('匯出失敗（看 LOG）');
-});
-kit.act('cfg_import', () => { if (!N) return kit.toast('（預覽）手機上才能選檔案'); call('pickText', 'cfg_import', '*/*'); });
-const picked = {};
-/** 選檔案回來：kit.onPicked('tag', r => …)；r = {ok, name, text} */
-kit.onPicked = (tag, f) => { picked[tag] = f; };
-window.onPicked = s => { try { const r = JSON.parse(s); const f = picked[r.tag]; if (f) kit.safe(f, '選檔案 ' + r.tag)(r); } catch (e) { log.err('選檔案', e); } };
-kit.onPicked('cfg_import', async r => {
-  if (!r.ok) return;
-  let d; try { d = JSON.parse(r.text); } catch (e) { kit.toast('這不是設定備份檔'); return; }
-  if (!d.settings || (d.app && d.app !== kit.brand.id)) { kit.toast('這不是這個 App 的設定備份'); return; }
-  if (!await kit.ask('還原設定？', `備份時間：${fmtTime(d.t)}（畫面 ${esc(d.ver || '')}）<br>目前的設定會被蓋掉。`, '還原')) return;
-  cfg.data = d.settings; cfg.save();
-  log.w('設定已從備份還原：' + r.name); kit.toast('還原好了，重新載入中…'); setTimeout(() => location.reload(), 800);
-});
 
 // =====================================================================
 // 📡 遠端網頁（用電腦瀏覽器看、控制這個 App）
@@ -706,7 +681,7 @@ kit.boot = async () => {
       const a = JSON.parse(sessionStorage.getItem('kit_after_upd') || 'null');
       if (a) { sessionStorage.removeItem('kit_after_upd'); kit.unbar('cloud'); kit.toast(`已更新到 ${kit.uiVer}`, 3500); log.upd(`熱更新完成：${a.from} → ${kit.uiVer}`); if (a.page && PAGES[a.page]) kit.go(a.page); }
     } catch (e) {}
-    call('secure', !!cfg.get('secure_recent')); call('freezeMs', Math.round((+cfg.get('freeze_sec') || 2) * 1000)); call('setAutoRestart', !!cfg.get('auto_restart'));
+    call('freezeMs', Math.round((+cfg.get('freeze_sec') || 2) * 1000)); call('setAutoRestart', !!cfg.get('auto_restart'));
     if (cfg.get('remote_on')) { const r = call('remoteStart', remotePort(), cfg.get('remote_pin') || ''); if (r && r !== 'OK') kit.bar('remote', '📡 遠端網頁開不起來：' + esc(r), 'warn'); }
     samplePerf(); setInterval(kit.safe(samplePerf, '效能'), 3000); keepAlive();
     const auto = () => { if (cfg.get('cloud_auto') && repoOk(kit.repo())) cloudCheck(false).catch(e => log.err('自動檢查更新', e)); };
