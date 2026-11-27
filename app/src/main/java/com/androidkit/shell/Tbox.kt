@@ -222,18 +222,22 @@ object Tbox {
         return "$t ${x.productName}"
     }
 
-    // ---------- 開 App：full 一般／left 左半／right 右半（自由視窗）／adjacent 相鄰分割
+    // ---------- 開 App：full 一般／left 左半／right 右半（自由視窗）／adjacent 相鄰分割／am（用 am 指令開自由視窗）
     private fun resolve(alias: String): String = when (alias) {
         "youtube" -> listOf("com.google.android.youtube", "com.google.android.youtube.tv").firstOrNull { ver(it) != null } ?: "com.google.android.youtube"
         "maps" -> "com.google.android.apps.maps"
         else -> alias
     }
 
-    fun launch(alias: String, mode: String) { Host.main.post { report(start(alias, mode)) } }
+    fun launch(alias: String, mode: String) { Thread { report(start(alias, mode)) }.start() }
 
-    fun splitPair(left: String, right: String) {
-        Host.main.post { report(start(left, "left")) }
-        Host.main.postDelayed({ report(start(right, "right")) }, 1200)
+    /** 左右各開一個；how＝bounds（給位置＋要求自由視窗）或 am（am start --windowingMode 5） */
+    fun splitPair(left: String, right: String, how: String) {
+        Thread {
+            report(start(left, if (how == "am") "am" else "left"))
+            Thread.sleep(1200)
+            report(start(right, if (how == "am") "am" else "right"))
+        }.start()
     }
 
     private fun report(msg: String) { KLog.w("分割畫面：$msg"); Host.js("onSplit", msg) }
@@ -243,6 +247,13 @@ object Tbox {
         return try {
             val i = c.packageManager.getLaunchIntentForPackage(pkg) ?: return "沒找到 $pkg"
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (mode == "am") {
+                val cn = i.component?.flattenToShortString() ?: return "$pkg 沒有可開的畫面"
+                val p = Runtime.getRuntime().exec(arrayOf("am", "start", "--windowingMode", "5", "-n", cn))
+                val out = (p.inputStream.bufferedReader().readText() + p.errorStream.bufferedReader().readText()).trim()
+                val code = p.waitFor()
+                return "am start $cn（結束碼 $code）${out.replace('\n', ' ').take(240)}"
+            }
             val opts = ActivityOptions.makeBasic()
             var note = ""
             if (mode == "left" || mode == "right") {
@@ -259,7 +270,7 @@ object Tbox {
                 }
             }
             if (mode == "adjacent") i.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-            (Host.act ?: c).startActivity(i, opts.toBundle())
+            c.startActivity(i, opts.toBundle())   // 在背景執行緒：用 App 的 Context（已加 NEW_TASK）
             "已開啟 $pkg（$mode）$note"
         } catch (t: Throwable) {
             "開啟 $pkg 失敗：${t.javaClass.simpleName} ${t.message ?: ""}"

@@ -229,9 +229,10 @@ class Bridge {
     @JavascriptInterface fun immersive(on: Boolean) { onAct { it.immersive(on) } }
     /** 退出回原廠桌面 */
     @JavascriptInterface fun goHome() = Tbox.goHome()
-    /** 開 App：alias＝youtube／maps／套件名稱；mode＝full／left／right／adjacent → 結果回 onSplit */
+    /** 開 App：alias＝youtube／maps／套件名稱；mode＝full／left／right／adjacent／am → 結果回 onSplit */
     @JavascriptInterface fun launchApp(alias: String, mode: String) = Tbox.launch(alias, mode)
-    @JavascriptInterface fun splitPair(left: String, right: String) = Tbox.splitPair(left, right)
+    /** how＝bounds 或 am */
+    @JavascriptInterface fun splitPair(left: String, right: String, how: String) = Tbox.splitPair(left, right, how)
     @JavascriptInterface fun micPerm(): Boolean = c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     /** 要麥克風權限 → onMicPerm("true"/"false") */
     @JavascriptInterface fun askMic() { onAct { it.askMic() } }

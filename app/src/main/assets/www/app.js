@@ -480,13 +480,13 @@ window.onSplit = s => {
 kit.page({
   id: 'tb_split', title: '⑤ 分割畫面', icon: '⑤',
   render(el) {
-    el.innerHTML = strip('tb_split') + `<div class="row tb-big"><button class="btn pri" data-act="tb_split_pair" data-arg="youtube|maps">左 YouTube｜右 地圖</button><button class="btn" data-act="tb_split_pair" data-arg="maps|youtube">左 地圖｜右 YouTube</button><button class="btn" data-act="tb_split_adj">相鄰分割（實驗）</button></div>
+    el.innerHTML = strip('tb_split') + `<div class="row tb-big"><button class="btn pri" data-act="tb_split_pair" data-arg="youtube|maps|bounds">左 YouTube｜右 地圖</button><button class="btn" data-act="tb_split_pair" data-arg="maps|youtube|bounds">左 地圖｜右 YouTube</button><button class="btn" data-act="tb_split_pair" data-arg="youtube|maps|am">方法二：am 指令</button><button class="btn" data-act="tb_split_adj">相鄰分割（實驗）</button></div>
       <div class="row"><button class="btn" data-act="tb_open" data-arg="youtube">只開 YouTube</button><button class="btn" data-act="tb_open" data-arg="maps">只開 Google 地圖</button></div>
-      <div class="card"><p class="small">測之前先把 YouTube 和地圖從「最近使用」清掉，已經開著的視窗通常不會被搬動。<br>請回報：有沒有左右並排、各佔多大、旋鈕能不能在兩邊切換。結果也會記到 📜 LOG。</p>
+      <div class="card"><p class="small">測之前先把 YouTube 和地圖從「最近使用」清掉，已經開著的視窗通常不會被搬動。第一個方法沒並排，再試「方法二」。<br>請回報：有沒有左右並排、各佔多大、旋鈕能不能在兩邊切換。結果也會記到 📜 LOG。</p>
       <pre id="tsLog" class="tb-log small">${esc(SPLIT.slice(0, 8).join('\n'))}</pre></div>`;
   },
 });
-kit.act('tb_split_pair', a => { if (!N) return preview(); const [l, r] = a.split('|'); call('splitPair', l, r); });
+kit.act('tb_split_pair', a => { if (!N) return preview(); const [l, r, how] = a.split('|'); call('splitPair', l, r, how); });
 kit.act('tb_split_adj', () => { if (!N) return preview(); call('launchApp', 'youtube', 'adjacent'); });
 kit.act('tb_open', a => { if (!N) return preview(); call('launchApp', a, 'full'); });
 
