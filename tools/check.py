@@ -175,7 +175,7 @@ else:
                     pg.evaluate(f'kit.go({json.dumps(pid)})'); pg.wait_for_timeout(120)
                     if pg.evaluate("!!document.querySelector('#page .card.bad')"): bad(f'頁面 {pid} 畫出錯誤')
                 ok('每一頁都畫得出來：' + ', '.join(pg.evaluate('Object.keys(kit.PAGES)')))
-                kinds = pg.evaluate('Object.keys(kit.KINDS)')
+                kinds = pg.evaluate('Object.keys(kit.KINDS || {})')
                 if kinds:
                     k = kinds[0]
                     pg.evaluate(f'kit.cfg.data.demo_secs=2; for(let i=0;i<3;i++) kit.jobs.add({json.dumps(k)}, "測試"+i, {{}})')

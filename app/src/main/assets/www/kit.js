@@ -63,11 +63,9 @@ const DEFAULTS = {
   cover_on_start: false, idle_cover_min: 0, secure_recent: false,
   auto_restart: true, freeze_sec: 2,
   keep_alive: true,
-  gov_on: true, gov_cpu: 85, gov_temp: 42, gov_thermal: 2, gov_batt: 15, gov_charge_only: false, gov_wifi_only: false,
-  yield_apps: [],
   remote_on: false, remote_port: 0, remote_pin: '',
   gh_repo: '', cloud_auto: true, cloud_skip: '',
-  nav_closed: {}, caps: {}, lab: {},
+  nav_closed: {},
 };
 kit.DEFAULTS = DEFAULTS;
 const cfg = kit.cfg = {
@@ -192,7 +190,7 @@ kit.PAGES = PAGES;
 kit.page = p => { if (!PAGES[p.id]) pageOrder.push(p.id); PAGES[p.id] = Object.assign({ icon: '•', title: p.id }, p); };
 kit.GROUPS = [
   ['主要', '#e51e63', ['home']],
-  ['系統', '#4dabf7', ['bg', 'perf', 'set', 'upd', 'log']],
+  ['系統', '#4dabf7', ['perf', 'set', 'upd', 'log']],
   ['其他', '#868e96', ['lab', 'help']],
 ];
 const nav = kit.nav = { cur: '', hist: [], badges: {} };
@@ -319,11 +317,6 @@ function samplePerf() {
   const p = jcall('perf') || demoPerf();
   perf.cur = p; perf.hist.push({ t: now(), cpu: p.cpu, temp: p.batTemp, ram: p.ramTotal ? 100 - p.ramFree / p.ramTotal * 100 : 0 });
   if (perf.hist.length > 200) perf.hist.shift();
-  const fs = $('#fState');
-  if (fs) {
-    const pz = Object.keys(KINDS).filter(k => J.paused[k]).map(k => KINDS[k].name);
-    fs.textContent = (gov.yieldApp ? '⚖ 讓路中　' : gov.level ? `⚖ 讓路 ${gov.level}　` : '') + (pz.length ? '⏸ ' + pz.join('、') : '');
-  }
   const s = $('#fPerf');
   if (s) s.textContent = `CPU ${p.cpu >= 0 ? Math.round(p.cpu) : '-'}%　🌡${p.batTemp ? p.batTemp.toFixed(0) + '°' : '-'}　🔋${p.battery >= 0 ? p.battery + '%' : '-'}`;
 }
@@ -332,200 +325,12 @@ function demoPerf() {   // 瀏覽器預覽用的假數字
   return { cpu: 5 + r * 20, cores: 8, ramTotal: 8e9, ramFree: 3e9 + r * 1e9, appMem: 180e6, battery: 80, batTemp: 33 + r * 2, charging: true, thermal: 0, powerSave: false, diskFree: 50e9, diskTotal: 128e9, net: { online: true, wifi: true }, demo: true };
 }
 
-// =====================================================================
-// ⚖ 自動讓路：手機太熱、電量低、App 太吃 CPU（或設定只在充電／Wi-Fi 時跑）
-//   持續 12 秒：先把同時跑的數量減半（等級 1）→ 再 12 秒還是一樣就先不開新的（等級 2）
-//   好了 30 秒：一級一級恢復；恢復後同時跑的數量慢慢加回去（每 10 秒 +1）
-// 🧪 讓路名單：名單上的 App 在前景時，所有背景工作先停下來（手上的會在 ctx.hold() 等）
-// =====================================================================
-const gov = kit.gov = { level: 0, why: '', badSince: 0, goodSince: 0, stepAt: 0, yieldApp: '', yieldOff: 0 };
-function govReasons(p) {
-  const r = [];
-  if (!cfg.get('gov_on')) return r;
-  if (p.cpu >= +cfg.get('gov_cpu')) r.push(`App CPU ${Math.round(p.cpu)}%`);
-  if (p.batTemp >= +cfg.get('gov_temp')) r.push(`電池 ${p.batTemp.toFixed(0)}°C`);
-  if (p.thermal >= +cfg.get('gov_thermal')) r.push('手機過熱');
-  if (p.battery >= 0 && p.battery <= +cfg.get('gov_batt') && !p.charging) r.push(`電量 ${p.battery}%`);
-  return r;
-}
-function govTick() {
-  const p = perf.cur, t = now();
-  const hard = [];                          // 這些一出現就直接停（不是慢慢降）
-  if (cfg.get('gov_charge_only') && !p.charging) hard.push('沒在充電');
-  if (cfg.get('gov_wifi_only') && p.net && !p.net.wifi) hard.push('沒有 Wi-Fi');
-  const soft = govReasons(p);
-  if (hard.length) { gov.level = 2; gov.why = hard.join('、'); gov.goodSince = 0; return; }
-  if (soft.length) {
-    gov.goodSince = 0; if (!gov.badSince) gov.badSince = t;
-    if (t - gov.badSince >= 12000 && t - gov.stepAt >= 12000 && gov.level < 2) { gov.level++; gov.stepAt = t; log.w(`⚖ 讓路等級 ${gov.level}：${soft.join('、')}`); }
-    gov.why = soft.join('、');
-  } else {
-    gov.badSince = 0; if (!gov.goodSince) gov.goodSince = t;
-    if (gov.level > 0 && t - gov.goodSince >= 30000 && t - gov.stepAt >= 30000) { gov.level--; gov.stepAt = t; log.w(`⚖ 讓路等級 ${gov.level}（恢復）`); }
-    if (gov.level === 0) gov.why = '';
-  }
-}
-function yieldTick() {
-  const list = cfg.get('yield_apps') || [];
-  if (!labOn('yield_apps') || !list.length) { gov.yieldApp = ''; return; }
-  const fg = call('fgApp') || '';
-  const hit = list.find(a => a.pkg === fg);
-  if (hit) { if (gov.yieldApp !== hit.name) log.w(`⚖ ${hit.name} 在前景，背景工作先讓路`); gov.yieldApp = hit.name; gov.yieldOff = 0; }
-  else if (gov.yieldApp) { if (!gov.yieldOff) gov.yieldOff = now(); if (now() - gov.yieldOff > 15000) { log.w(`⚖ ${gov.yieldApp} 關掉了，背景工作繼續`); gov.yieldApp = ''; gov.yieldOff = 0; } }
-}
-
-// =====================================================================
-// 🖥 背景工作（後台總控制）
-//   kit.kind('代號', { icon, name, cap: 同時幾個, run: async (data, ctx) => { … } })
-//   kit.jobs.add('代號', '標題', data) → 排進去
-//   在 run 裡面：
-//     await ctx.hold()             暫停、讓路時在這裡等；按「立刻停」會丟出停止
-//     ctx.progress(百分比, '訊息')   顯示進度
-//     ctx.save(data)               存進度（熱更新、閃退、被系統關掉後，會用存的 data 再跑一次 run → 要從存的地方接著做）
-//     await ctx.sleep(毫秒)         可以被「立刻停」打斷的等待
-//     ctx.stopped                  是不是被停了
-//   工作清單存在 files/Data/jobs.json；完成的留最近 80 筆。
-// =====================================================================
-const KINDS = kit.KINDS = {};
-const J = { list: [], paused: {}, order: [], ramp: {}, running: new Map(), seq: 0, mark: {} };
-kit.J = J;
-class StopErr extends Error { constructor() { super('已停止'); this.stop = true; } }
-kit.kind = (k, spec) => { KINDS[k] = Object.assign({ icon: '⚙', name: k, cap: 1 }, spec); if (!J.order.includes(k)) J.order.push(k); };
-
-let saveT = 0;
-function saveJobs(now_) {
-  clearTimeout(saveT);
-  const go = () => kit.data.set('jobs', { list: J.list.slice(-300), paused: J.paused, order: J.order, seq: J.seq });
-  if (now_) go(); else saveT = setTimeout(go, 800);
-}
-function loadJobs() {
-  const d = kit.data.get('jobs', null);
-  if (!d) return;
-  J.list = d.list || []; J.paused = d.paused || {}; J.seq = d.seq || 0;
-  const ord = (d.order || []).filter(k => KINDS[k]); J.order.forEach(k => { if (!ord.includes(k)) ord.push(k); }); J.order = ord;
-  let n = 0;
-  J.list.forEach(j => { if (j.status === 'run') { j.status = 'queue'; j.msg = '接回（上次被打斷）'; n++; } });
-  if (n) log.w(`背景工作：接回 ${n} 個上次被打斷的`);
-}
-const jobs = kit.jobs = {
-  add(kind, title, data) {
-    if (!KINDS[kind]) { log.err('排工作', '沒有這種工作：' + kind); return ''; }
-    const j = { id: 'j' + (++J.seq) + '_' + now().toString(36), kind, title: String(title || kind), data: data || {}, status: 'queue', pct: 0, msg: '排隊中', t: now() };
-    J.list.push(j); saveJobs(); schedule();
-    return j.id;
-  },
-  get: id => J.list.find(j => j.id === id),
-  running: k => J.list.filter(j => j.status === 'run' && (!k || j.kind === k)),
-  queued: k => J.list.filter(j => j.status === 'queue' && (!k || j.kind === k)),
-  cancel(id) {
-    const j = jobs.get(id); if (!j) return;
-    if (j.status === 'run') { const c = J.running.get(id); if (c) c.stopped = true; }
-    else if (j.status === 'queue') finish(j, 'stop', '取消了');
-  },
-  retry(id) { const j = jobs.get(id); if (j && /fail|stop/.test(j.status)) { j.status = 'queue'; j.msg = '重新排隊'; j.pct = 0; saveJobs(); schedule(); } },
-  clearDone() { J.list = J.list.filter(j => j.status === 'run' || j.status === 'queue'); saveJobs(); },
-  pause(k, on) { J.paused[k] = !!on; if (!on) J.ramp[k] = 1; log.w(`${on ? '⏸ 暫停' : '▶ 繼續'}：${(KINDS[k] || {}).name || k}`); saveJobs(); schedule(); },
-  pauseAll(on) { Object.keys(KINDS).forEach(k => { J.paused[k] = !!on; }); log.w(on ? '⏸ 全部暫停' : '▶ 全部繼續'); saveJobs(); schedule(); },
-  stopNow(k) { J.paused[k] = true; J.running.forEach(c => { if (c.job.kind === k) c.stopped = true; }); log.w(`⏹ 立刻停：${(KINDS[k] || {}).name || k}`); saveJobs(); },
-  move(k, d) { const i = J.order.indexOf(k), t = i + d; if (i < 0 || t < 0 || t >= J.order.length) return; J.order.splice(i, 1); J.order.splice(t, 0, k); saveJobs(); },
-  /** 熱更新前：馬上存檔 */
-  checkpoint() { saveJobs(true); },
-};
-function held(k) { return !!J.paused[k] || gov.level >= 2 || !!gov.yieldApp; }
-function capOf(k) {
-  const base = Math.max(1, +((cfg.get('caps') || {})[k] || (KINDS[k] || {}).cap || 1));
-  let c = gov.level === 1 ? Math.max(1, Math.ceil(base / 2)) : base;
-  const r = J.ramp[k] || base; return Math.min(c, r);
-}
-setInterval(() => { for (const k in J.ramp) if (!held(k) && J.ramp[k] < 99) J.ramp[k]++; }, 10000);
-function schedule() {
-  for (const k of J.order) {
-    if (!KINDS[k] || held(k)) continue;
-    let run = jobs.running(k).length; const cap = capOf(k);
-    for (const j of jobs.queued(k)) { if (run >= cap) break; start(j); run++; }
-  }
-  keepAlive();
-}
-setInterval(() => kit.safe(schedule, '排程')(), 1000);
-function start(j) {
-  const K = KINDS[j.kind];
-  j.status = 'run'; j.t0 = now(); j.msg = '開始'; J.mark[j.kind] = j.title;
-  const ctx = {
-    job: j, stopped: false,
-    async hold() { while (!ctx.stopped && held(j.kind)) await sleep(500); if (ctx.stopped) throw new StopErr(); },
-    check() { if (ctx.stopped) throw new StopErr(); },
-    progress(pct, msg) { if (pct != null) j.pct = Math.max(0, Math.min(100, +pct || 0)); if (msg != null) j.msg = String(msg); },
-    save(data) { j.data = data; saveJobs(); },
-    async sleep(ms) { const end = now() + ms; while (now() < end) { if (ctx.stopped) throw new StopErr(); await sleep(Math.min(300, end - now())); } },
-    log(m) { log.w(`[${K.name}] ${j.title}：${m}`); },
-  };
-  J.running.set(j.id, ctx); saveJobs();
-  log.w(`▶ 開始 ${K.name}：${j.title}`);
-  Promise.resolve().then(() => K.run(j.data, ctx))
-    .then(() => finish(j, ctx.stopped ? 'stop' : 'done', ctx.stopped ? '已停止' : '完成'))
-    .catch(e => { if (ctx.stopped || (e && e.stop)) finish(j, 'stop', '已停止'); else { finish(j, 'fail', (e && e.message) || String(e)); log.err(`工作失敗 ${K.name}：${j.title}`, e); } });
-}
-function finish(j, st, msg) {
-  J.running.delete(j.id);
-  j.status = st; j.msg = msg || ''; j.t1 = now(); if (st === 'done') j.pct = 100;
-  if (j.t0 && st !== 'stop') log.w(`${st === 'done' ? '✔' : '✖'} ${(KINDS[j.kind] || {}).name || j.kind}：${j.title}（${fmtDur(j.t1 - j.t0)}）${st === 'fail' ? '：' + msg : ''}`);
-  const done = J.list.filter(x => !/run|queue/.test(x.status));
-  if (done.length > 80) { const drop = new Set(done.slice(0, done.length - 80)); J.list = J.list.filter(x => !drop.has(x)); }
-  saveJobs(); schedule();
-}
+// 常駐通知：遠端網頁開著時，切到背景才不會被系統關掉
 let keepState = '';
 function keepAlive() {
-  const r = jobs.running().length, q = jobs.queued().filter(j => !held(j.kind)).length;
-  const remote = !!cfg.get('remote_on');
-  const on = cfg.get('keep_alive') && (r + q > 0 || remote);
-  const txt = r + q > 0 ? `背景工作：跑 ${r} 個、排 ${q} 個` : (remote ? '📡 遠端網頁開著' : '');
-  const s = on + '|' + txt;
-  if (s !== keepState) { keepState = s; call('keepAlive', !!on, kit.brand.name, txt); }
+  const on = !!(cfg.get('keep_alive') && cfg.get('remote_on'));
+  if (String(on) !== keepState) { keepState = String(on); call('keepAlive', on, kit.brand.name, on ? '📡 遠端網頁開著' : ''); }
 }
-
-// =====================================================================
-// 🖥 後台狀態頁
-// =====================================================================
-const ST = { queue: '排隊', run: '進行中', done: '完成', fail: '失敗', stop: '停止' };
-function kindRow(k) {
-  const K = KINDS[k], r = jobs.running(k), q = jobs.queued(k), p = J.paused[k];
-  const pct = r.length ? Math.round(r.reduce((a, j) => a + (j.pct || 0), 0) / r.length) : 0;
-  const state = p ? '<span class="tag warn">⏸ 暫停</span>' : (held(k) ? '<span class="tag warn">⚖ 讓路</span>' : (r.length ? '<span class="tag ok">跑</span>' : '<span class="tag">閒</span>'));
-  return `<div class="krow"><div class="kn">${K.icon} <b>${esc(K.name)}</b> ${state}<small class="mut">跑 ${r.length}／排 ${q.length}　同時 ${capOf(k)}</small></div>
-    <div class="bar-p"><i style="width:${pct}%"></i></div>
-    <div class="mut small ell">${esc(r[0] ? r[0].title + '：' + r[0].msg : (J.mark[k] ? '停在：' + J.mark[k] : ''))}</div>
-    <div class="row">${p ? `<button class="btn sm pri" data-act="k_pause" data-arg="${k}|0">▶ 繼續</button>` : `<button class="btn sm" data-act="k_pause" data-arg="${k}|1">⏸ 暫停</button>`}
-      <button class="btn sm" data-act="k_stop" data-arg="${k}">⏹ 立刻停</button>
-      <button class="btn sm" data-act="k_move" data-arg="${k}|-1">↑</button><button class="btn sm" data-act="k_move" data-arg="${k}|1">↓</button></div></div>`;
-}
-function govLine() {
-  if (gov.yieldApp) return `<span class="tag warn">⚖ 讓路中</span> ${esc(gov.yieldApp)} 在前景`;
-  if (gov.level) return `<span class="tag warn">⚖ 讓路等級 ${gov.level}</span> ${esc(gov.why)}`;
-  return `<span class="tag ok">正常</span> ${cfg.get('gov_on') ? '手機太熱、電量低、CPU 太忙時會自動讓路' : '自動讓路已關閉'}`;
-}
-kit.page({
-  id: 'bg', title: '後台狀態', icon: '🖥',
-  render(el) {
-    el.innerHTML = `<div class="card"><div class="row"><b>總控制</b><span class="grow"></span>
-      <button class="btn sm" data-act="all_pause" data-arg="1">⏸ 全部暫停</button><button class="btn sm" data-act="all_pause" data-arg="0">▶ 全部繼續</button></div>
-      <div id="bgGov" class="small"></div><div id="bgKinds"></div></div>
-      <div class="card"><div class="row"><b>最近的工作</b><span class="grow"></span><button class="btn sm" data-act="jobs_clear">清掉完成的</button></div><div id="bgJobs"></div></div>`;
-  },
-  refresh(el) {
-    $('#bgGov', el).innerHTML = govLine();
-    $('#bgKinds', el).innerHTML = J.order.filter(k => KINDS[k]).map(kindRow).join('') || '<p class="mut">還沒有任何背景工作種類（在 app.js 用 kit.kind 加）</p>';
-    const list = J.list.slice().reverse().slice(0, 80);
-    $('#bgJobs', el).innerHTML = list.map(j => `<div class="jrow ${j.status}"><div class="grow ell"><b>${(KINDS[j.kind] || {}).icon || '⚙'} ${esc(j.title)}</b><br><small class="mut">${ST[j.status] || j.status}${j.status === 'run' ? ' ' + Math.round(j.pct || 0) + '%' : ''}　${esc(j.msg || '')}　${fmtTime(j.t1 || j.t0 || j.t)}</small></div>
-      ${/run|queue/.test(j.status) ? `<button class="btn sm" data-act="job_cancel" data-arg="${j.id}">✕</button>` : (/fail|stop/.test(j.status) ? `<button class="btn sm" data-act="job_retry" data-arg="${j.id}">↻</button>` : '')}</div>`).join('') || '<p class="mut">沒有工作</p>';
-  },
-});
-kit.act('k_pause', a => { const [k, on] = a.split('|'); jobs.pause(k, on === '1'); kit.redraw(); });
-kit.act('k_stop', k => { jobs.stopNow(k); kit.redraw(); });
-kit.act('k_move', a => { const [k, d] = a.split('|'); jobs.move(k, +d); kit.redraw(); });
-kit.act('all_pause', on => { jobs.pauseAll(on === '1'); kit.redraw(); });
-kit.act('jobs_clear', () => { jobs.clearDone(); kit.redraw(); });
-kit.act('job_cancel', id => { jobs.cancel(id); kit.redraw(); });
-kit.act('job_retry', id => { jobs.retry(id); kit.redraw(); });
 
 // =====================================================================
 // 📊 效能頁
@@ -544,8 +349,7 @@ kit.page({
       card('電池', p.battery >= 0 ? p.battery + '%' : '—', `${p.batTemp ? p.batTemp.toFixed(1) + '°C' : ''}${p.charging ? '　⚡充電中' : ''}${p.powerSave ? '　省電模式' : ''}`) +
       card('手機溫度狀態', p.thermal >= 0 ? TH[p.thermal] || p.thermal : '—', '系統判斷') +
       card('儲存空間（剩）', p.diskTotal ? fmtSize(p.diskFree) : '—', p.diskTotal ? `共 ${fmtSize(p.diskTotal)}` : '') +
-      card('網路', p.net ? (p.net.online ? (p.net.wifi ? 'Wi-Fi' : '行動網路') : '離線') : '—', p.net && p.net.metered ? '計量（會算流量）' : '') +
-      card('自動讓路', gov.yieldApp ? '讓路中' : (gov.level ? '等級 ' + gov.level : '正常'), esc(gov.yieldApp || gov.why || ''));
+      card('網路', p.net ? (p.net.online ? (p.net.wifi ? 'Wi-Fi' : '行動網路') : '離線') : '—', p.net && p.net.metered ? '計量（會算流量）' : '');
     drawChart($('#pfChart', el));
   },
 });
@@ -560,41 +364,6 @@ function drawChart(cv) {
 }
 
 // =====================================================================
-// 🧪 實驗工作區：kit.LAB_LIST.push(['代號', '名稱', '說明'])；程式裡用 kit.lab('代號') 判斷
-// =====================================================================
-kit.LAB_LIST = [
-  ['yield_apps', '⚖ 讓路名單', '名單上的 App 在前景（例如遊戲、直播）時，所有背景工作先停下來。要先允許「使用情形存取」。'],
-];
-function labOn(k) { return !!(cfg.get('lab') || {})[k]; }
-kit.lab = labOn;
-kit.page({
-  id: 'lab', title: '實驗工作區', icon: '🧪',
-  render(el) {
-    el.innerHTML = `<div class="card"><p class="mut">新點子先放這裡，預設都關。用了覺得好，跟 AI 說「把 ○○ 變成正式的」。</p>` +
-      kit.LAB_LIST.map(([k, n, d]) => `<label class="srow"><div class="grow"><b>${esc(n)}</b><br><small class="mut">${esc(d)}</small></div><input type="checkbox" class="sw" data-lab="${k}" ${labOn(k) ? 'checked' : ''}></label>`).join('') + '</div>' +
-      `<div class="card" id="yieldBox"></div>`;
-    $$('[data-lab]', el).forEach(i => i.onchange = () => { const l = Object.assign({}, cfg.get('lab')); l[i.dataset.lab] = i.checked; cfg.set('lab', l); kit.redraw(); });
-    drawYield($('#yieldBox', el));
-  },
-});
-function drawYield(box) {
-  if (!labOn('yield_apps')) { box.hidden = true; return; }
-  const list = cfg.get('yield_apps') || [], env = jcall('env') || {};
-  box.innerHTML = `<b>⚖ 讓路名單</b>${N && !env.usage ? `<p class="warn-t">還沒允許「使用情形存取」，看不到前景是哪個 App。<button class="btn sm" data-act="ask_usage">去允許</button></p>` : ''}
-    <div>${list.map((a, i) => `<div class="jrow"><span class="grow">${esc(a.name)}<br><small class="mut">${esc(a.pkg)}</small></span><button class="btn sm" data-act="yield_del" data-arg="${i}">移除</button></div>`).join('') || '<p class="mut">名單是空的</p>'}</div>
-    <button class="btn" data-act="yield_add">＋ 從手機的 App 挑</button>`;
-}
-kit.act('ask_usage', () => call('askUsage'));
-kit.act('yield_del', i => { const l = (cfg.get('yield_apps') || []).slice(); l.splice(+i, 1); cfg.set('yield_apps', l); kit.redraw(); });
-kit.act('yield_add', () => {
-  const apps = jcall('apps') || [{ pkg: 'com.example.game', name: '（預覽）範例遊戲' }];
-  const c = kit.sheet('挑要讓路的 App', `<input type="search" id="yaQ" placeholder="搜尋"><div id="yaL" class="list"></div>`);
-  const draw = () => { const q = $('#yaQ', c).value.trim().toLowerCase(); $('#yaL', c).innerHTML = apps.filter(a => !q || (a.name + a.pkg).toLowerCase().includes(q)).slice(0, 200).map(a => `<button class="li" data-pkg="${esc(a.pkg)}" data-name="${esc(a.name)}">${esc(a.name)}<small class="mut">${esc(a.pkg)}</small></button>`).join(''); };
-  $('#yaQ', c).oninput = draw; draw();
-  $('#yaL', c).onclick = e => { const b = e.target.closest('[data-pkg]'); if (!b) return; const l = (cfg.get('yield_apps') || []).filter(a => a.pkg !== b.dataset.pkg); l.push({ pkg: b.dataset.pkg, name: b.dataset.name }); cfg.set('yield_apps', l); kit.closeSheet(); kit.redraw(); };
-});
-
-// =====================================================================
 // ⚙ 設定頁
 //   一般的設定一行一個：kit.setting({ sec:'區塊', k:'key', label:'名稱', type:'bool'|'num'|'text'|'select', opts:[[值,'名稱']], help:'說明', remote:true（遠端網頁也能改） })
 //   預設值放 kit.DEFAULTS.key
@@ -605,16 +374,9 @@ kit.setting = row => kit.SETTINGS.push(row);
   { sec: '一般', k: 'cover_on_start', label: '打開 App 先顯示封面', type: 'bool', remote: true },
   { sec: '一般', k: 'idle_cover_min', label: '幾分鐘沒動就回封面', type: 'num', min: 0, max: 120, unit: '分（0＝不要）', remote: true },
   { sec: '一般', k: 'secure_recent', label: '最近使用畫面不顯示內容、不能截圖', type: 'bool' },
-  { sec: '一般', k: 'auto_restart', label: '閃退自動重開', type: 'bool', help: '10 分鐘內第 2 次閃退會先暫停全部背景工作，第 3 次就不再重開', remote: true },
+  { sec: '一般', k: 'auto_restart', label: '閃退自動重開', type: 'bool', help: '10 分鐘內第 3 次閃退就不再重開', remote: true },
   { sec: '一般', k: 'freeze_sec', label: '畫面卡住超過幾秒記到 LOG', type: 'num', min: 1, max: 30, unit: '秒' },
-  { sec: '背景', k: 'keep_alive', label: '有背景工作時顯示常駐通知（切到背景才不會被系統關掉）', type: 'bool', remote: true },
-  { sec: '背景', k: 'gov_on', label: '⚖ 自動讓路（太熱、電量低、太吃 CPU 時先慢下來）', type: 'bool', remote: true },
-  { sec: '背景', k: 'gov_cpu', label: 'App CPU 超過', type: 'num', min: 30, max: 100, unit: '%', remote: true },
-  { sec: '背景', k: 'gov_temp', label: '電池溫度超過', type: 'num', min: 35, max: 55, unit: '°C', remote: true },
-  { sec: '背景', k: 'gov_thermal', label: '手機溫度狀態到', type: 'select', opts: [[1, '微熱'], [2, '中等'], [3, '嚴重']], remote: true },
-  { sec: '背景', k: 'gov_batt', label: '沒充電、電量低於', type: 'num', min: 0, max: 50, unit: '%', remote: true },
-  { sec: '背景', k: 'gov_charge_only', label: '只在充電時跑背景工作', type: 'bool', remote: true },
-  { sec: '背景', k: 'gov_wifi_only', label: '只在 Wi-Fi 時跑背景工作', type: 'bool', remote: true },
+  { sec: '一般', k: 'keep_alive', label: '遠端網頁開著時顯示常駐通知（切到背景才不會被系統關掉）', type: 'bool', remote: true },
 ].forEach(kit.setting);
 kit.onCfg('auto_restart', v => call('setAutoRestart', !!v));
 
@@ -649,7 +411,7 @@ kit.page({
     const secs = []; kit.SETTINGS.forEach(r => { if (!secs.includes(r.sec)) secs.push(r.sec); });
     el.innerHTML = secs.map(s => `<div class="card"><b>${esc(s)}</b>${kit.SETTINGS.filter(r => r.sec === s).map(rowHtml).join('')}</div>`).join('') +
       `<div class="card" id="permBox"></div><div class="card" id="remoteBox"></div><div class="card" id="cloudBox"></div>
-       <div class="card"><b>備份</b><p class="mut small">設定和背景工作清單存在 App 自己的資料夾，熱更新、換外殼都不會動。換手機或重灌前先匯出。</p>
+       <div class="card"><b>備份</b><p class="mut small">設定存在 App 自己的資料夾，熱更新、換外殼都不會動。換手機或重灌前先匯出。</p>
        <div class="row"><button class="btn" data-act="cfg_export">📤 匯出設定</button><button class="btn" data-act="cfg_import">📥 還原設定</button></div></div>`;
     bindRows(el); drawPerm($('#permBox', el)); drawRemote($('#remoteBox', el)); drawCloud($('#cloudBox', el));
   },
@@ -657,8 +419,7 @@ kit.page({
 function drawPerm(box) {
   const e = jcall('env') || {};
   const row = (ok, name, act, help) => `<div class="srow"><div class="grow">${ok ? '✅' : '⚠'} ${name}<br><small class="mut">${help}</small></div>${ok ? '' : `<button class="btn sm" data-act="${act}">設定</button>`}</div>`;
-  box.innerHTML = `<b>手機權限</b>${N ? row(e.notify, '通知', 'ask_notify', '背景工作進度、完成通知') +
-    row(e.batteryFree, '不要省電限制', 'ask_battery', '長時間背景工作才不會被系統暫停（小米、OPPO 等還要到「省電策略」設成無限制）') +
+  box.innerHTML = `<b>手機權限</b>${N ? row(e.notify, '通知', 'ask_notify', '更新、遠端網頁的通知') +
     row(e.canInstall, '安裝不明應用程式', 'ask_install', '外殼更新（換 APK）要用') : '<p class="mut">（預覽）手機上才看得到</p>'}
     <button class="btn sm" data-act="app_settings">打開這個 App 的系統設定</button>`;
 }
@@ -666,12 +427,11 @@ kit.act('ask_notify', () => call('askNotify'));
 kit.act('ask_battery', () => call('askBatteryFree'));
 kit.act('ask_install', () => call('askInstall'));
 kit.act('app_settings', () => call('appSettings'));
-window.onResume = () => { if (nav.cur === 'set' || nav.cur === 'lab') kit.redraw(); };
-window.onPause = () => { jobs.checkpoint(); };
+window.onResume = () => { if (nav.cur === 'set') kit.redraw(); };
 
 kit.act('cfg_export', () => {
   const name = `${kit.brand.id}_設定_${new Date().toISOString().slice(0, 10)}.json`;
-  const text = JSON.stringify({ app: kit.brand.id, ver: kit.uiVer, t: now(), settings: cfg.data, jobs: kit.data.get('jobs', null) }, null, 1);
+  const text = JSON.stringify({ app: kit.brand.id, ver: kit.uiVer, t: now(), settings: cfg.data }, null, 1);
   const p = call('saveDownload', name, text, 'application/json');
   if (p) kit.toast('存到 ' + p); else if (!N) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text])); a.download = name; a.click(); } else kit.toast('匯出失敗（看 LOG）');
 });
@@ -685,7 +445,7 @@ kit.onPicked('cfg_import', async r => {
   let d; try { d = JSON.parse(r.text); } catch (e) { kit.toast('這不是設定備份檔'); return; }
   if (!d.settings || (d.app && d.app !== kit.brand.id)) { kit.toast('這不是這個 App 的設定備份'); return; }
   if (!await kit.ask('還原設定？', `備份時間：${fmtTime(d.t)}（畫面 ${esc(d.ver || '')}）<br>目前的設定會被蓋掉。`, '還原')) return;
-  cfg.data = d.settings; cfg.save(); if (d.jobs) kit.data.set('jobs', d.jobs);
+  cfg.data = d.settings; cfg.save();
   log.w('設定已從備份還原：' + r.name); kit.toast('還原好了，重新載入中…'); setTimeout(() => location.reload(), 800);
 });
 
@@ -810,7 +570,6 @@ kit.act('upd_hot', () => { kit.closeSheet(); hotApply(upd.pending || {}); });
 kit.act('upd_next', () => { const r = call('updApply', 'next') || ''; kit.closeSheet(); kit.toast(r.startsWith('OK') ? '好了，下次打開 App 會換到新版' : r, 4000); });
 /** 熱更新：存好背景工作 → 換檔 → 畫面重新載入（工作會接回）。新版 15 秒內沒開好會自動換回 */
 function hotApply(i) {
-  jobs.checkpoint();
   try { sessionStorage.setItem('kit_after_upd', JSON.stringify({ page: nav.cur, from: kit.uiVer, to: i.version })); } catch (e) {}
   log.upd(`熱更新 ${kit.uiVer} → ${i.version}`);
   const r = call('updApply', 'hot');
@@ -837,8 +596,8 @@ kit.page({
   },
 });
 kit.act('upd_pick', () => { if (!N) return kit.toast('（預覽）手機上才能選檔案'); call('updPick'); });
-kit.act('upd_back', async () => { if (await kit.ask('換回上一版？', `換回 ${esc(call('prevVer'))}，畫面會重新載入。`, '換回')) { jobs.checkpoint(); call('updRollback'); } });
-kit.act('upd_builtin', async () => { if (await kit.ask('回到 APK 內建的畫面？', `會換成 ${esc(call('builtinVer'))}，之後的更新包要再裝一次。`, '回到內建')) { jobs.checkpoint(); call('updBuiltin'); } });
+kit.act('upd_back', async () => { if (await kit.ask('換回上一版？', `換回 ${esc(call('prevVer'))}，畫面會重新載入。`, '換回')) call('updRollback'); });
+kit.act('upd_builtin', async () => { if (await kit.ask('回到 APK 內建的畫面？', `會換成 ${esc(call('builtinVer'))}，之後的更新包要再裝一次。`, '回到內建')) call('updBuiltin'); });
 
 // ---------- ⚙ 設定裡的 ☁ 雲端更新、🧭 設定精靈
 function drawCloud(box) {
@@ -929,35 +688,17 @@ window.__kitRemote = async s => {
   } catch (e) { log.err('遠端 API ' + q.path, e); res = { ok: false, msg: String(e && e.message || e) }; }
   call('remoteReply', q.id, JSON.stringify(res == null ? { ok: true } : res));
 };
-const jobView = j => ({ id: j.id, kind: j.kind, icon: (KINDS[j.kind] || {}).icon, title: j.title, status: j.status, st: ST[j.status], pct: Math.round(j.pct || 0), msg: j.msg, t: j.t1 || j.t0 || j.t });
 API.state = async () => ({
   ok: true, app: kit.brand, ui: kit.uiVer, shell: call('shell'), page: nav.cur,
-  gov: { level: gov.level, why: gov.why, yieldApp: gov.yieldApp, line: govLine().replace(/<[^>]+>/g, '') },
-  kinds: J.order.filter(k => KINDS[k]).map(k => ({ k, icon: KINDS[k].icon, name: KINDS[k].name, paused: !!J.paused[k], held: held(k), run: jobs.running(k).length, queue: jobs.queued(k).length, cap: capOf(k), mark: J.mark[k] || '' })),
-  jobs: J.list.slice(-40).reverse().map(jobView),
   perf: perf.cur, cloud: upd.cloud ? { version: upd.cloud.version, shell: upd.cloud.shell } : null,
 });
-API.act = async b => {
-  const k = b.k;
-  switch (b.act) {
-    case 'pause': jobs.pause(k, true); break; case 'resume': jobs.pause(k, false); break;
-    case 'stop': jobs.stopNow(k); break; case 'move': jobs.move(k, +b.d || 0); break;
-    case 'pause_all': jobs.pauseAll(true); break; case 'resume_all': jobs.pauseAll(false); break;
-    case 'cancel': jobs.cancel(b.id); break; case 'retry': jobs.retry(b.id); break; case 'clear': jobs.clearDone(); break;
-    default: return { ok: false, msg: '不認得：' + b.act };
-  }
-  log.w('📡 遠端操作：' + b.act + (k ? ' ' + k : ''));
-  if (nav.cur === 'bg') kit.redraw();
-  return { ok: true };
-};
 API.perf = async () => ({ ok: true, cur: perf.cur, hist: perf.hist });
-API.cfg = async () => ({ ok: true, rows: kit.SETTINGS.filter(r => r.remote).map(r => Object.assign({}, r, { v: cfg.get(r.k) })), lab: kit.LAB_LIST.map(([k, n, d]) => ({ k, n, d, on: labOn(k) })) });
+API.cfg = async () => ({ ok: true, rows: kit.SETTINGS.filter(r => r.remote).map(r => Object.assign({}, r, { v: cfg.get(r.k) })) });
 API.cfg_set = async b => {
   const r = kit.SETTINGS.find(x => x.k === b.k && x.remote);
   if (r) { cfg.set(b.k, rowValue(r, b.v)); log.w(`📡 遠端改設定 ${b.k}`); }
-  else if (b.lab && kit.LAB_LIST.some(x => x[0] === b.lab)) { const l = Object.assign({}, cfg.get('lab')); l[b.lab] = !!b.v; cfg.set('lab', l); }
   else return { ok: false, msg: '這個不能從遠端改' };
-  if (nav.cur === 'set' || nav.cur === 'lab') kit.redraw();
+  if (nav.cur === 'set') kit.redraw();
   return { ok: true };
 };
 API.log = async (b, q) => {
@@ -984,12 +725,7 @@ kit.boot = async () => {
     $('#appTitle').textContent = kit.brand.title || kit.brand.name;
     if (window.APP && typeof APP.init === 'function') await APP.init();     // app.js 的初始化
     await kit.db.init();
-    loadJobs();
-    const ci = jcall('crashInfo') || {};
-    if (ci.pauseAll) {
-      jobs.pauseAll(true); call('crashClearPause');
-      kit.bar('crash', '⚠ 10 分鐘內閃退了 2 次，背景工作先全部暫停了。看一下 📜 LOG，沒問題再到 🖥 後台按繼續。<span class="grow"></span><button class="btn sm" data-go="bg">去後台</button><button class="btn sm" data-act="unbar" data-arg="crash">知道了</button>', 'warn');
-    }
+    if ((jcall('crashInfo') || {}).pauseAll) { call('crashClearPause'); kit.bar('crash', '⚠ 10 分鐘內閃退了 2 次，看一下 📜 LOG。<span class="grow"></span><button class="btn sm" data-act="unbar" data-arg="crash">知道了</button>', 'warn'); }
     const notice = call('takeNotice'); if (notice) kit.bar('notice', '⚠ ' + esc(notice).replace(/\n/g, '<br>') + '<span class="grow"></span><button class="btn sm" data-act="unbar" data-arg="notice">知道了</button>', 'warn');
     drawNav();
     let first = 'home';
@@ -1002,11 +738,9 @@ kit.boot = async () => {
     if (cfg.get('cover_on_start')) kit.cover(true);
     call('secure', !!cfg.get('secure_recent')); call('freezeMs', Math.round((+cfg.get('freeze_sec') || 2) * 1000)); call('setAutoRestart', !!cfg.get('auto_restart'));
     if (cfg.get('remote_on')) { const r = call('remoteStart', remotePort(), cfg.get('remote_pin') || ''); if (r && r !== 'OK') kit.bar('remote', '📡 遠端網頁開不起來：' + esc(r), 'warn'); }
-    samplePerf(); setInterval(kit.safe(() => { samplePerf(); govTick(); }, '效能'), 3000);
-    setInterval(kit.safe(yieldTick, '讓路名單'), 5000);
+    samplePerf(); setInterval(kit.safe(samplePerf, '效能'), 3000); keepAlive();
     const auto = () => { if (cfg.get('cloud_auto') && repoOk(kit.repo())) cloudCheck(false).catch(e => log.err('自動檢查更新', e)); };
     setTimeout(auto, 60000); setInterval(auto, 6 * 3600000);
-    schedule();
     log.w(`畫面 ${kit.uiVer} 開好了（${now() - t0} ms）`);
     call('ready', kit.uiVer);              // 跟外殼說開好了（沒說的話 15 秒後會自動換回舊版）
   } catch (e) {

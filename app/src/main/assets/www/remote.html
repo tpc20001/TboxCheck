@@ -68,7 +68,7 @@ $('#theme').onclick = () => { const l = document.documentElement.dataset.theme =
 document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
 
 // 分頁：rXxx(again) 每 2 秒用 again=true 再叫一次（只想畫一次的開頭寫 if (again) return）
-const TABS = [['home', '首頁'], ['tbox', '體檢'], ['bg', '後台'], ['perf', '效能'], ['set', '設定'], ['log', 'LOG'], ['upd', '更新']];
+const TABS = [['home', '首頁'], ['tbox', '體檢'], ['perf', '效能'], ['set', '設定'], ['log', 'LOG'], ['upd', '更新']];
 let cur = localStorage.getItem('tab') || 'home';
 function drawTabs() { $('#tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" class="${k === cur ? 'on' : ''}">${n}</button>`).join(''); }
 $('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; cur = b.dataset.tab; localStorage.setItem('tab', cur); drawTabs(); render(false); };
@@ -83,16 +83,13 @@ setInterval(() => { if (!$('#app').hidden && !document.hidden) render(true); }, 
 
 R.home = async again => {
   const [s, h] = await Promise.all([api('state'), api('home')]);
-  if (!again) $('#main').innerHTML = `<div class="card"><div class="row"><span id="hv" class="grow mut small"></span></div><div id="hc" class="grid"></div><div id="hb" class="row"></div></div><div class="card"><b>後台</b><div id="hg" class="small"></div><div id="hk"></div></div>`;
+  if (!again) $('#main').innerHTML = `<div class="card"><div class="row"><span id="hv" class="grow mut small"></span></div><div id="hc" class="grid"></div><div id="hb" class="row"></div></div>`;
   $('#hv').textContent = `畫面 ${s.ui}　外殼 S${s.shell}　手機現在在「${s.page}」頁${s.cloud ? '　☁ 雲端最新 ' + s.cloud.version : ''}`;
   $('#hc').innerHTML = (h.cards || []).map(c => `<div class="card stat"><small class="mut">${esc(c.title)}</small><b>${esc(c.value)}</b><small class="mut">${esc(c.sub || '')}</small></div>`).join('');
   if (!again) $('#hb').innerHTML = (h.buttons || []).map(b => `<button class="btn pri" data-home="${esc(b.act)}">${esc(b.label)}</button>`).join('');
-  $('#hg').textContent = '⚖ ' + s.gov.line;
-  $('#hk').innerHTML = s.kinds.map(k => `<div>${k.icon} ${esc(k.name)}：跑 ${k.run}、排 ${k.queue}${k.paused ? '（暫停）' : ''}</div>`).join('');
 };
 document.addEventListener('click', async e => {
   const h = e.target.closest('[data-home]'); if (h) { const r = await api('home_act', { act: h.dataset.home }); if (r.msg) toast(r.msg); render(true); return; }
-  const a = e.target.closest('[data-act]'); if (a) { const d = JSON.parse(a.dataset.act); const r = await api('act', d); if (!r.ok) toast(r.msg || '失敗'); render(true); }
 });
 // Tbox 體檢：系統資訊＋最近的按鍵（最新在上）
 R.tbox = async again => {
@@ -101,18 +98,6 @@ R.tbox = async again => {
   $('#tbK').textContent = (r.keys || []).join('\n') || '（還沒有）';
   $('#tbS').textContent = (r.split || []).join('\n') || '（還沒有）';
   if (!again) $('#tbI').textContent = JSON.stringify(r.info || {}, null, 1);
-};
-const A = o => esc(JSON.stringify(o));
-R.bg = async again => {
-  const s = await api('state');
-  if (!again) $('#main').innerHTML = `<div class="card"><div class="row"><b class="grow">總控制</b><button class="btn sm" data-act="${A({ act: 'pause_all' })}">⏸ 全部暫停</button><button class="btn sm" data-act="${A({ act: 'resume_all' })}">▶ 全部繼續</button></div><div id="bgG" class="small"></div>
-    <table><thead><tr><th>工作</th><th>狀態</th><th>跑／排</th><th>停在哪</th><th></th></tr></thead><tbody id="bgK"></tbody></table></div>
-    <div class="card"><div class="row"><b class="grow">最近的工作</b><button class="btn sm" data-act="${A({ act: 'clear' })}">清掉完成的</button></div><table><tbody id="bgJ"></tbody></table></div>`;
-  $('#bgG').textContent = '⚖ ' + s.gov.line;
-  $('#bgK').innerHTML = s.kinds.map(k => `<tr><td>${k.icon} ${esc(k.name)}</td><td>${k.paused ? '<span class="tag warn">暫停</span>' : k.held ? '<span class="tag warn">讓路</span>' : k.run ? '<span class="tag ok">跑</span>' : '<span class="tag">閒</span>'}</td><td>${k.run}／${k.queue}（同時 ${k.cap}）</td><td class="mut small">${esc(k.mark)}</td>
-    <td>${k.paused ? `<button class="btn sm pri" data-act="${A({ act: 'resume', k: k.k })}">▶</button>` : `<button class="btn sm" data-act="${A({ act: 'pause', k: k.k })}">⏸</button>`}<button class="btn sm" data-act="${A({ act: 'stop', k: k.k })}">⏹</button><button class="btn sm" data-act="${A({ act: 'move', k: k.k, d: -1 })}">↑</button><button class="btn sm" data-act="${A({ act: 'move', k: k.k, d: 1 })}">↓</button></td></tr>`).join('');
-  $('#bgJ').innerHTML = s.jobs.map(j => `<tr><td>${j.icon || ''} ${esc(j.title)}</td><td>${esc(j.st)}</td><td><div class="p"><i style="width:${j.pct}%"></i></div></td><td class="mut small">${esc(j.msg)}　${fmtTime(j.t)}</td>
-    <td>${/run|queue/.test(j.status) ? `<button class="btn sm" data-act="${A({ act: 'cancel', id: j.id })}">✕</button>` : /fail|stop/.test(j.status) ? `<button class="btn sm" data-act="${A({ act: 'retry', id: j.id })}">↻</button>` : ''}</td></tr>`).join('');
 };
 const TH = ['正常', '微熱', '中等', '嚴重', '危急', '緊急', '關機'];
 R.perf = async again => {
@@ -131,12 +116,10 @@ R.set = async again => {
   const d = await api('cfg');
   const inp = r => r.type === 'bool' ? `<input type="checkbox" data-k="${r.k}" ${r.v ? 'checked' : ''}>` : r.type === 'select' ? `<select data-k="${r.k}">${r.opts.map(([o, n]) => `<option value="${esc(o)}" ${String(o) === String(r.v) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : `<input data-k="${r.k}" value="${esc(r.v)}" style="width:110px"> <small class="mut">${esc(r.unit || '')}</small>`;
   const secs = [...new Set(d.rows.map(r => r.sec))];
-  $('#main').innerHTML = secs.map(s => `<div class="card"><b>${esc(s)}</b><table>${d.rows.filter(r => r.sec === s).map(r => `<tr><td>${esc(r.label)}${r.help ? `<br><small class="mut">${esc(r.help)}</small>` : ''}</td><td style="text-align:right">${inp(r)}</td></tr>`).join('')}</table></div>`).join('') +
-    `<div class="card"><b>🧪 實驗</b><table>${d.lab.map(l => `<tr><td>${esc(l.n)}<br><small class="mut">${esc(l.d)}</small></td><td style="text-align:right"><input type="checkbox" data-lab="${l.k}" ${l.on ? 'checked' : ''}></td></tr>`).join('')}</table></div>`;
+  $('#main').innerHTML = secs.map(s => `<div class="card"><b>${esc(s)}</b><table>${d.rows.filter(r => r.sec === s).map(r => `<tr><td>${esc(r.label)}${r.help ? `<br><small class="mut">${esc(r.help)}</small>` : ''}</td><td style="text-align:right">${inp(r)}</td></tr>`).join('')}</table></div>`).join('');
   $('#main').onchange = async e => {
     const i = e.target; let r;
     if (i.dataset.k) r = await api('cfg_set', { k: i.dataset.k, v: i.type === 'checkbox' ? i.checked : i.value });
-    else if (i.dataset.lab) r = await api('cfg_set', { lab: i.dataset.lab, v: i.checked });
     if (r) toast(r.ok ? '存好了' : (r.msg || '失敗'));
   };
 };
