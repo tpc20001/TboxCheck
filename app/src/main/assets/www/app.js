@@ -404,7 +404,11 @@ function drawGuide() {
       <div class="tb-ask">請：${esc(STEPS[G.i])}</div><div class="mut small">${esc(G.res[G.i].got.join('、'))}</div></div>`;
   } else e.innerHTML = GUIDE.length ? `<div class="card"><b>🧭 引導測試結果</b><table class="tb-tbl"><tbody>${GUIDE.map(r => `<tr><td>${esc(r.step)}</td><td>${esc(r.got.join('、')) || '<span class="mut">沒收到</span>'}</td></tr>`).join('')}</tbody></table></div>` : '';
 }
-setInterval(() => { if (!G) return; if (!G.hit && Date.now() - G.t > STEP_WAIT) guideNext(); else drawGuide(); }, 500);
+setInterval(() => {
+  if (!G) return;
+  if (document.hidden) { G.t = Date.now(); return; }   // 按了 HOME 跳出去：倒數先停，開回來再繼續
+  if (!G.hit && Date.now() - G.t > STEP_WAIT) guideNext(); else drawGuide();
+}, 500);
 kit.act('tb_guide', () => {
   if (!N) return preview();
   G = { i: 0, t: Date.now(), hit: 0, res: STEPS.map(step => ({ step, got: [] })) };
