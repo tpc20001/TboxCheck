@@ -234,6 +234,14 @@ else:
                 r = pg.evaluate('window.__mock.remote.t1')
                 if r and r.get('ok'): ok('遠端 API 有回應')
                 else: bad('遠端 API 沒回應')
+                pg.evaluate('__kitRemote(JSON.stringify({id:"t2",path:"report",body:""}))'); pg.wait_for_timeout(300)
+                r = pg.evaluate('window.__mock.remote.t2') or {}
+                if '== 總覽 ==' in (r.get('text') or ''): ok('遠端網頁拿得到完整報告')
+                else: bad('遠端網頁拿不到報告')
+                s0 = pg.evaluate('document.activeElement.textContent')   # 反過來轉一格、再正常轉一格 → 要回到原處
+                pg.evaluate("kit.cfg.set('rot_inv', true)"); pg.evaluate('onRotate("1")')
+                pg.evaluate("kit.cfg.set('rot_inv', false)"); b = pg.evaluate('onRotate("1"), document.activeElement.textContent')
+                ok('「旋轉方向反過來」有作用') if b == s0 else bad('「旋轉方向反過來」沒作用')
                 pg.evaluate('kit.cfg.set("zoom", 130); kit.fit()')
                 pg.set_viewport_size({'width': 260, 'height': 460}); pg.wait_for_timeout(200)
                 pg.wait_for_timeout(300); z = pg.evaluate('kit.ZM')
