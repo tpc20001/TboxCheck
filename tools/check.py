@@ -205,6 +205,22 @@ else:
                 pg.wait_for_timeout(1500)
                 if '逆轉' in (pg.evaluate("(document.querySelector('.tb-ask')||{}).textContent") or ''): ok('引導測試收到動作會跳下一步')
                 else: bad('引導測試沒有往下一步')
+                # 亂按 150 下（轉、上下左右、確定、返回），焦點不能掉、不能有錯誤
+                import random; random.seed(3); lost = 0
+                pg.evaluate('kit.go("home")'); pg.wait_for_timeout(100)
+                for _ in range(150):
+                    r = random.random()
+                    if r < 0.4: pg.evaluate(f'onRotate("{random.choice(["1", "-1"])}")')
+                    elif r < 0.7: pg.keyboard.press(random.choice(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']))
+                    elif r < 0.9: pg.keyboard.press('Enter')
+                    else: pg.evaluate('window.onBack && window.onBack()')
+                    pg.wait_for_timeout(30)
+                    if pg.evaluate('document.activeElement === document.body && !document.getElementById("tbCrop") && !document.getElementById("tbEmb")'):
+                        pg.wait_for_timeout(400)
+                        if pg.evaluate('document.activeElement === document.body && !document.getElementById("tbCrop") && !document.getElementById("tbEmb")'): lost += 1
+                    if pg.evaluate('!!document.getElementById("tbEmb")'): pg.keyboard.press('Escape')
+                ok('亂按 150 下，焦點都還在') if lost == 0 else bad(f'亂按時焦點掉了 {lost} 次')
+                pg.evaluate('kit.go("home")')
                 pg.evaluate('__kitRemote(JSON.stringify({id:"t1",path:"state",body:""}))'); pg.wait_for_timeout(300)
                 r = pg.evaluate('window.__mock.remote.t1')
                 if r and r.get('ok'): ok('遠端 API 有回應')
