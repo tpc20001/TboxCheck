@@ -1,4 +1,4 @@
-// AndroidKit 架子（kit.js，Tbox 體檢精簡版）— 選單、效能、設定、遠端網頁、更新、LOG、實驗。
+// AndroidKit 架子（kit.js，Tbox 體檢精簡版）— 選單、效能、設定、遠端網頁、更新、LOG。
 // 新程式的功能寫在 app.js；這個檔通常不用改（要改也可以，一樣跟著熱更新）。
 // 原生功能：window.KIT（外殼 Bridge.kt）。在電腦瀏覽器預覽時沒有 KIT，所有原生功能都會安全地什麼都不做。
 'use strict';
@@ -246,11 +246,6 @@ kit.act('zoom', async () => {
 });
 
 // =====================================================================
-// 🌙 縮到背景
-// =====================================================================
-kit.act('to_back', () => { if (!N) return kit.toast('（預覽）車上會縮到背景'); call('toBack'); });
-
-// =====================================================================
 // 畫面卡住紀錄：計時器晚了超過門檻秒數 → ui_freeze_log.txt（記最後在做什麼）
 // =====================================================================
 let lastBeat = now();
@@ -263,7 +258,7 @@ document.addEventListener('visibilitychange', () => { lastBeat = now(); });
 kit.onCfg('freeze_sec', v => call('freezeMs', Math.round((+v || 2) * 1000)));
 
 // =====================================================================
-// 📊 效能：每 3 秒量一次（App CPU、記憶體、電池、溫度、空間），留最近 10 分鐘畫曲線
+// 📊 效能：每 3 秒量一次（App CPU、記憶體、電池、溫度、空間），顯示在下方和 📊 頁
 // =====================================================================
 const perf = kit.perf = { cur: {} };
 function samplePerf() {
@@ -307,7 +302,7 @@ kit.page({
 
 // =====================================================================
 // ⚙ 設定頁
-//   一般的設定一行一個：kit.setting({ sec:'區塊', k:'key', label:'名稱', type:'bool'|'num'|'text'|'select', opts:[[值,'名稱']], help:'說明' })
+//   一般的設定一行一個：kit.setting({ sec:'區塊', k:'key', label:'名稱', type:'bool'|'num'|'select', opts:[[值,'名稱']], help:'說明' })
 //   預設值放 kit.DEFAULTS.key
 // =====================================================================
 kit.SETTINGS = [];
@@ -325,15 +320,13 @@ function rowHtml(r) {
   let input = '';
   if (r.type === 'bool') input = `<input type="checkbox" class="sw" id="${id}" data-set="${r.k}" ${v ? 'checked' : ''}>`;
   else if (r.type === 'num') input = `<input type="number" class="num" id="${id}" data-set="${r.k}" value="${esc(v)}" ${r.min != null ? 'min="' + r.min + '"' : ''} ${r.max != null ? 'max="' + r.max + '"' : ''}><small class="mut">${esc(r.unit || '')}</small>`;
-  else if (r.type === 'select') input = `<select id="${id}" data-set="${r.k}">${r.opts.map(([o, n]) => `<option value="${esc(o)}" ${String(o) === String(v) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  else input = `<input type="text" id="${id}" data-set="${r.k}" value="${esc(v)}">`;
+  else input = `<select id="${id}" data-set="${r.k}">${r.opts.map(([o, n]) => `<option value="${esc(o)}" ${String(o) === String(v) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   return `<label class="srow" for="${id}"><div class="grow">${esc(r.label)}${r.help ? `<br><small class="mut">${esc(r.help)}</small>` : ''}</div>${input}</label>`;
 }
 function rowValue(r, raw) {
   if (r.type === 'bool') return !!raw;
   if (r.type === 'num') { let n = +raw; if (isNaN(n)) n = DEFAULTS[r.k] || 0; if (r.min != null) n = Math.max(r.min, n); if (r.max != null) n = Math.min(r.max, n); return n; }
-  if (r.type === 'select') { const o = r.opts.find(([x]) => String(x) === String(raw)); return o ? o[0] : raw; }
-  return String(raw);
+  const o = r.opts.find(([x]) => String(x) === String(raw)); return o ? o[0] : raw;   // select
 }
 function bindRows(el) {
   $$('[data-set]', el).forEach(i => i.onchange = () => {

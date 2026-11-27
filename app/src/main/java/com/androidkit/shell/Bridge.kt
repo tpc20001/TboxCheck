@@ -94,7 +94,6 @@ class Bridge {
     @JavascriptInterface fun keepAlive(on: Boolean, title: String, text: String) {
         Notify.title = title.take(80); Notify.text = text.take(160); Notify.keep(c, on)
     }
-    @JavascriptInterface fun toBack() { onAct { it.moveTaskToBack(true) } }
 
     // ---------- 畫面
     @JavascriptInterface fun bars(hex: String, light: Boolean) { onAct { it.bars(hex, light) } }
