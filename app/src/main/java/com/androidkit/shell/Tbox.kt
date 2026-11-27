@@ -204,7 +204,7 @@ object Tbox {
     }
 
     /** 溫度感測器（/sys/class/thermal；系統不讓讀就是空的） */
-    private fun thermal(): JSONArray {
+    fun thermal(): JSONArray {
         val a = JSONArray()
         try {
             java.io.File("/sys/class/thermal").listFiles()?.filter { it.name.startsWith("thermal_zone") }?.sortedBy { it.name.removePrefix("thermal_zone").toIntOrNull() ?: 0 }?.forEach {

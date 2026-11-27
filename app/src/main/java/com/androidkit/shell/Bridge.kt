@@ -220,6 +220,8 @@ class Bridge {
     }
 
     // ---------- Tbox 體檢（實作在 Tbox.kt）
+    /** 溫度感測器 [{name, c}]（很輕，可以常叫） */
+    @JavascriptInterface fun tboxTemps(): String = try { Tbox.thermal().toString() } catch (_: Exception) { "[]" }
     @JavascriptInterface fun tboxInfo(): String = try { Tbox.info() } catch (e: Exception) { KLog.err("體檢資訊", e); "{}" }
     /** 鎖定記錄：停手 idleMs 毫秒自動解除，最長 maxMs 毫秒；這段時間按鍵只記錄、不交給畫面 */
     @JavascriptInterface fun keyCapture(idleMs: Int, maxMs: Int) = Tbox.capture(idleMs.toLong(), maxMs.toLong())

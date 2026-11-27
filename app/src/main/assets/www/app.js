@@ -23,6 +23,9 @@ window.APP = {
       }
     } catch (e) { kit.log.err('自動介面大小', e); }
     loadState();
+    // 下方左邊顯示盒子目前最高溫（每 5 秒；有 CPU／GPU 感測器就只看它們，射頻那類本來就比較燙），太熱一眼就看得到
+    const temp = () => { const all = jcall('tboxTemps') || [], e = $('#fState'), cpu = all.filter(x => /cpu|gpu|soc/i.test(x.name)), t = cpu.length ? cpu : all; if (!e || !t.length) return; const m = t.reduce((a, b) => (b.c > a.c ? b : a)); e.textContent = `🌡 ${cpu.length ? 'CPU ' : ''}最高 ${m.c.toFixed(0)}°C（${m.name}）`; e.style.color = m.c >= 70 ? 'var(--warn)' : ''; };
+    temp(); setInterval(kit.safe(temp, '溫度'), 5000);
   },
 };
 
