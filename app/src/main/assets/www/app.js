@@ -202,7 +202,7 @@ kit.page({
     el.innerHTML = strip('home') + `<div class="tb-cols">
       <div class="card hero"><b>${esc(kit.brand.title)}</b> <span class="tag ${n >= 5 ? 'ok' : ''}">已測 ${n}／5</span>
         <p class="mut small">${esc(kit.uiVer)}${N ? '・外殼 S' + call('shell') : '（預覽）'}${i ? `<br>${d.realW}×${d.realH}・${d.dpi} dpi・Android ${esc(s.android)}` : ''}</p>
-        <div class="row"><button class="btn pri" data-act="tb_report">📦 存成一份報告</button><button class="btn" data-act="tb_reset">🗑 重新開始</button></div><div id="hmMsg" class="mut small"></div>${rmLine()}</div>
+        <div class="row"><button class="btn pri" data-act="tb_report">📦 存成一份報告</button><button class="btn" data-act="tb_share">📤 分享報告（LINE…）</button><button class="btn" data-act="tb_reset">🗑 重新開始</button></div><div id="hmMsg" class="mut small"></div>${rmLine()}</div>
       ${advice() ? `<div class="card"><b>💡 初步建議</b><p class="small">${esc(advice()).replace(/\n/g, '<br>')}</p></div>` : ''}
       <div class="card"><b>測試順序</b><ol class="tb-ol">${['拍照', '一般、全螢幕各看一次', '🧭 引導測試，照指示做', '▶ 一鍵測試', '每種方法都試'].map((h, k) => { const [id, ic, nm] = TESTS[k + 1]; return `<li class="${DONE.has(id) ? 'ok' : ''}">${ic} ${nm}：${h}</li>`; }).join('')}</ol></div>
       <div class="card"><b>怎麼操作</b><p class="small">轉＝下一個／上一個（頭尾相接）<br>上下左右＝往那個方向（數字欄：左右＝減／加）<br>按下＝確定　返回＝上一頁<br>黃框＝目前選到的（轉的方向反了：⚙ 設定）<br>字太小：下方「%」調大小<br>☁ 有新版會跳「⬇ 更新」</p></div></div>`;
@@ -248,6 +248,7 @@ function reportText() {
   return `Tbox 體檢報告　${now}　畫面 ${kit.uiVer}\n\n` + sec.map(([t, b]) => `== ${t} ==\n${b || '（沒測）'}`).join('\n\n');
 }
 const report = () => save('report', reportText());
+kit.act('tb_share', () => { if (!N) return preview(); report(); call('shareText', `report_${stamp()}.txt`, reportText()); });   // 也順便存一份
 kit.act('tb_report', () => { if (!N) return preview(); const p = report(); txt('hmMsg', p ? '已存到 ' + p + '。要拿出來：用 📡 遠端網頁下載，或檔案管理分享給 Claude' : '存檔失敗'); });
 
 // =====================================================================

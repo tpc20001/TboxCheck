@@ -122,6 +122,15 @@ class Bridge {
         "下載/$folder/$safe"
     } catch (e: Exception) { KLog.err("存到下載", e); "" }
 
+    /** 把一段文字存成檔案、叫出分享（LINE、Gmail…）：體檢報告用 */
+    @JavascriptInterface fun shareText(name: String, text: String) {
+        Host.io.launch {
+            try {
+                val f = File(c.cacheDir, "share/" + name.replace(Regex("[\\\\/:*?\"<>|]"), "_")).apply { parentFile?.mkdirs(); writeText(text) }
+                shareFile(f, "text/plain")
+            } catch (e: Exception) { KLog.err("分享", e); Host.js("onToast", "分享失敗：" + (e.message ?: "")) }
+        }
+    }
     private fun shareFile(f: File, mime: String) {
         val u = FileProvider.getUriForFile(c, c.packageName + ".files", f)
         start(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "傳出去"))
