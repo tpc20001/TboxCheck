@@ -523,7 +523,7 @@ window.onMicLevel = s => {
 kit.page({
   id: 'tb_mic', title: '麥克風', icon: '④',
   render(el) {
-    el.innerHTML = strip('tb_mic') + `<div class="row tb-big"><button class="btn pri" data-act="tb_mic_all">▶ 一鍵測試（音量 → 語音）</button><button class="btn" data-act="tb_speech_ui">Google 語音介面</button></div>
+    el.innerHTML = strip('tb_mic') + `<div class="row tb-big"><button class="btn pri" data-act="tb_mic_all">▶ 一鍵測試（音量 → 語音）</button><button class="btn" data-act="tb_speech_ui">🎙 Google 語音介面（備用）</button></div>
       <div class="tb-cols"><div class="card"><div id="tmSt">按「一鍵測試」：先收音 4 秒看音量，接著自動開始語音辨識。</div><div id="tmRes" class="tb-res"></div></div>
       <div class="card">${ask('麥克風・辨識', '語音辨識認得對嗎？', ['對', '部分對', '錯', '沒反應'])}${ask('麥克風・音量', '音量條有跟著說話動？', ['有', '很小', '沒有'])}</div></div>
       <pre id="tmHist" class="tb-log small">${esc(MIC.slice(0, 8).join('\n'))}</pre>`;
