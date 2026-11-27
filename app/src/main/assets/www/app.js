@@ -224,44 +224,31 @@ kit.act('tb_report', () => { if (!N) return preview(); const p = report(); txt('
 let INFO = null;
 function getInfo() { const i = jcall('tboxInfo'); if (i && i.display) INFO = i; return INFO; }
 const kvs = rows => `<div class="kv">${rows.map(([k, v]) => `<span>${esc(k)}</span><b>${esc(v == null || v === '' ? '—' : v)}</b>`).join('')}</div>`;
+// 系統資訊整理成「區塊 → [名稱, 值]」：畫面的卡片和報告的文字都用同一份
+function infoSecs(i) {
+  const d = i.display || {}, s = i.system || {}, m = i.multi || {}, au = i.audio || {}, th = (i.thermal || []).slice().sort((x, y) => y.c - x.c);
+  return [
+    ['螢幕', [['實體解析度', `${d.realW} × ${d.realH} px`], ['最大視窗', `${d.maxW} × ${d.maxH}`], ['目前視窗', `${d.curW} × ${d.curH}　位置 (${d.curX}, ${d.curY})`],
+      ['密度', `${d.dpi} dpi（${d.density}x）`], ['最小寬度', `${d.swDp} dp`], ['寬 × 高', `${d.wDp} × ${d.hDp} dp`], ['更新率', `${Math.round(d.refresh || 0)} Hz`],
+      ['系統列', d.bars], ['網頁畫面', `${innerWidth} × ${innerHeight}（×${window.devicePixelRatio || 1}）`], ['介面大小', `${kit.cfg.get('zoom')}%`]].concat(d.err ? [['錯誤', d.err]] : [])],
+    ['系統', [['Android', `${s.android}（API ${s.sdk}）`], ['型號', `${s.model}（${s.device}）`], ['版本', s.build], ['CPU', s.abi], ['晶片', s.soc], ['目前桌面', i.home]]],
+    ['多視窗', [['自由視窗功能', yn(m.freeformFeature)], ['enable_freeform_support', m.enable_freeform_support],
+      ['force_resizable_activities', m.force_resizable_activities], ['子母畫面', yn(m.pip)], ['本 App 在多視窗', yn(m.inMulti)]]],
+    ['聲音與語音', [['麥克風硬體', yn(au.micFeature)], ['語音辨識服務', yn(au.speech)]].concat((au.inputs || []).map((x, n) => ['收音 ' + (n + 1), x]))],
+    ['常用 App', (i.known || []).map(a => [a.name, a.ver || '沒有'])],
+    [`溫度感測（${th.length}）`, th.length ? th.map(t => [t.name, t.c.toFixed(1) + ' °C' + (t.c >= 70 ? ' ⚠' : '')]) : [['', '系統不讓 App 讀']]],
+    ['輸入裝置', (i.inputs || []).map(x => [x.name + (x.virtual ? '（虛擬）' : ''), `${x.src}　vid=${x.vid} pid=${x.pid}`])],
+    [`可以開的 App（${(i.apps || []).length}）`, (i.apps || []).map(a => [a.name, a.pkg])],
+  ];
+}
 function infoCards(i) {
   if (!i) return '<div class="card"><p class="mut">（預覽沒有外殼，車上才看得到）</p></div>';
-  const d = i.display || {}, s = i.system || {}, m = i.multi || {}, au = i.audio || {};
-  const dpr = window.devicePixelRatio || 1;
+  const d = i.display || {}, s = i.system || {}, m = i.multi || {}, au = i.audio || {}, nIn = (au.inputs || []).length;
   const chip = (t, ok) => `<span class="tag ${ok ? 'ok' : 'warn'}">${esc(t)}</span>`;
-  return `<div class="row tb-chips">${chip(`${d.realW}×${d.realH}`, 1)}${chip(`${d.dpi} dpi`, 1)}${chip('Android ' + s.android, 1)}${chip('自由視窗' + yn(m.freeformFeature), m.freeformFeature)}${chip('語音辨識' + yn(au.speech), au.speech)}${chip('收音 ' + (au.inputs || []).length + ' 個', (au.inputs || []).length)}</div>
-  <div class="tb-cols">
-    <div class="card" tabindex="0"><b>螢幕</b>${kvs([
-      ['實體解析度', `${d.realW} × ${d.realH} px`], ['最大視窗', `${d.maxW} × ${d.maxH}`],
-      ['目前視窗', `${d.curW} × ${d.curH}　位置 (${d.curX}, ${d.curY})`], ['密度', `${d.dpi} dpi（${d.density}x）`],
-      ['最小寬度', `${d.swDp} dp`], ['寬 × 高', `${d.wDp} × ${d.hDp} dp`], ['更新率', `${Math.round(d.refresh || 0)} Hz`],
-      ['系統列', d.bars], ['網頁畫面', `${innerWidth} × ${innerHeight}（×${dpr}）`], ['介面大小', `${kit.cfg.get('zoom')}%`],
-    ].concat(d.err ? [['錯誤', d.err]] : []))}</div>
-    <div class="card" tabindex="0"><b>系統</b>${kvs([['Android', `${s.android}（API ${s.sdk}）`], ['型號', `${s.model}（${s.device}）`], ['版本', s.build], ['CPU', s.abi], ['晶片', s.soc]])}
-      <b>多視窗</b>${kvs([['自由視窗功能', yn(m.freeformFeature)], ['enable_freeform_support', m.enable_freeform_support],
-        ['force_resizable_activities', m.force_resizable_activities], ['子母畫面', yn(m.pip)], ['本 App 在多視窗', yn(m.inMulti)]])}</div>
-    <div class="card" tabindex="0"><b>聲音與語音</b>${kvs([['麥克風硬體', yn(au.micFeature)], ['語音辨識服務', yn(au.speech)]]
-        .concat((au.inputs || []).map((x, n) => ['收音 ' + (n + 1), x])))}
-      <b>常用 App</b>${kvs((i.known || []).map(a => [a.name, a.ver || '沒有']))}
-      <b>目前桌面</b><p class="small">${esc(i.home)}</p></div>
-    <div class="card" tabindex="0"><b>溫度感測（${(i.thermal || []).length}）</b>${(i.thermal || []).length ? kvs(i.thermal.slice().sort((x, y) => y.c - x.c).map(t => [t.name, t.c.toFixed(1) + ' °C' + (t.c >= 70 ? ' ⚠' : '')])) : '<p class="mut small">系統不讓 App 讀</p>'}</div>
-    <div class="card" tabindex="0"><b>輸入裝置</b>${(i.inputs || []).map(x => `<div class="small">• ${esc(x.name)}${x.virtual ? '（虛擬）' : ''}<br><span class="mut">　${esc(x.src)}　vid=${x.vid} pid=${x.pid}</span></div>`).join('') || '<p class="mut">沒有</p>'}</div>
-    <div class="card" tabindex="0"><b>可以開的 App（${(i.apps || []).length}）</b>${(i.apps || []).map(a => `<div class="small">• ${esc(a.name)}　<span class="mut">${esc(a.pkg)}</span></div>`).join('')}</div>
-  </div>`;
+  return `<div class="row tb-chips">${chip(`${d.realW}×${d.realH}`, 1)}${chip(`${d.dpi} dpi`, 1)}${chip('Android ' + s.android, 1)}${chip('自由視窗' + yn(m.freeformFeature), m.freeformFeature)}${chip('語音辨識' + yn(au.speech), au.speech)}${chip('收音 ' + nIn + ' 個', nIn)}</div>
+  <div class="tb-cols">${infoSecs(i).map(([t, rows]) => `<div class="card" tabindex="0"><b>${esc(t)}</b>${kvs(rows.length ? rows : [['', '沒有']])}</div>`).join('')}</div>`;
 }
-function infoText(i) {   // 報告用：人看得懂的文字
-  if (!i) return '（沒有資料）';
-  const d = i.display || {}, s = i.system || {}, m = i.multi || {}, au = i.audio || {};
-  return [`螢幕 ${d.realW}×${d.realH}、${d.dpi} dpi（${d.density}x）、最小寬度 ${d.swDp} dp、${Math.round(d.refresh || 0)} Hz、系統列 ${d.bars || '—'}`,
-    `網頁畫面 ${innerWidth}×${innerHeight}（×${window.devicePixelRatio}）、介面 ${kit.cfg.get('zoom')}%`,
-    `Android ${s.android}（API ${s.sdk}）、${s.model}（${s.device}）、${s.abi}、晶片 ${s.soc}、${s.build}`,
-    `自由視窗 ${yn(m.freeformFeature)}（enable_freeform_support=${m.enable_freeform_support}、force_resizable=${m.force_resizable_activities}）、子母畫面 ${yn(m.pip)}`,
-    `麥克風 ${yn(au.micFeature)}、語音辨識 ${yn(au.speech)}、收音：${(au.inputs || []).join('；') || '沒有'}`,
-    `常用 App：${(i.known || []).map(a => `${a.name} ${a.ver || '沒有'}`).join('、')}　桌面：${i.home}`,
-    '溫度：' + ((i.thermal || []).map(t => `${t.name} ${t.c.toFixed(1)}°C`).join('、') || '讀不到'),
-    '輸入裝置：\n' + (i.inputs || []).map(x => `  ${x.name}${x.virtual ? '（虛擬）' : ''}　${x.src}　vid=${x.vid} pid=${x.pid}`).join('\n'),
-    '可以開的 App：\n' + (i.apps || []).map(a => `  ${a.name}　${a.pkg}`).join('\n')].join('\n');
-}
+const infoText = i => (i ? infoSecs(i).map(([t, rows]) => `【${t}】\n` + rows.map(([k, v]) => `  ${k ? k + '：' : ''}${v == null || v === '' ? '—' : v}`).join('\n')).join('\n') : '（沒有資料）');
 kit.page({
   id: 'tb_info', title: '① 系統資訊', icon: '①',
   render(el) {
