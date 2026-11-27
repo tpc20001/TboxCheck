@@ -134,6 +134,9 @@ class MainActivity : AppCompatActivity() {
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         Tbox.onKey(e)
         if (Tbox.capturing()) { Tbox.bump(); return true }
+        // 有些車機的旋鈕送「下一個／上一個」鍵：一樣當成旋轉
+        val rot = when (e.keyCode) { KeyEvent.KEYCODE_NAVIGATE_NEXT -> "1"; KeyEvent.KEYCODE_NAVIGATE_PREVIOUS -> "-1"; else -> "" }
+        if (rot.isNotEmpty()) { if (e.action == KeyEvent.ACTION_DOWN) Host.js("onRotate", rot); return true }
         return super.dispatchKeyEvent(e)
     }
 
