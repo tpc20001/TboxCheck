@@ -368,7 +368,7 @@ window.onKeyRaw = s => {
 kit.page({
   id: 'tb_keys', title: '按鍵測試', icon: '③',
   render(el) {
-    el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_guide">🧭 引導測試（自動對照）</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><span id="tkCount" class="mut small"></span></div>
+    el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_guide">🧭 引導測試（自動對照）</button><button class="btn" data-act="tb_keys_clear">🗑 清除紀錄</button><span id="tkCount" class="mut small"></span></div>
       <div id="tkLast" class="tb-res"></div><div id="tkGuide"></div>
       <p class="small mut">🧭 照畫面做 15 個動作（1–2 分鐘，期間按鍵不會動到畫面），做完自動產生「動作 → 代碼」對照表。下面是收到的每一筆原始事件。</p>
       <pre id="tkLog" class="tb-log"></pre>`;
@@ -453,7 +453,7 @@ kit.act('tb_guide', () => {
   kit.log.w('🧭 引導測試開始');
   drawGuide();
 });
-kit.act('tb_keys_clear', () => { KEYS.length = 0; GUIDE.length = 0; drawKeys(); drawGuide(); keep(); });
+kit.act('tb_keys_clear', async () => { if (!await kit.ask('清除按鍵紀錄？', '按鍵紀錄和引導測試的對照表都會清掉。', '清除', true)) return; KEYS.length = 0; GUIDE.length = 0; drawKeys(); drawGuide(); keep(); });
 
 // =====================================================================
 // ④ 麥克風：語音辨識、Google 介面辨識、收音音量
