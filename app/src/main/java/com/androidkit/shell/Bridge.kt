@@ -159,7 +159,7 @@ class Bridge {
         }
     }
     @JavascriptInterface fun updPendingInfo(): String = if (Host.pendingZip().exists()) Host.inspect(Host.pendingZip()) else "{\"ok\":false,\"none\":true}"
-    /** 裝待裝的更新包。hot＝馬上換（畫面重新載入，背景工作會接回）；next＝下次開 App 才用 */
+    /** 裝待裝的更新包。hot＝馬上換（畫面重新載入）；next＝下次開 App 才用 */
     @JavascriptInterface fun updApply(mode: String): String = Host.install(mode == "hot")
     @JavascriptInterface fun updDiscard() { Host.pendingZip().delete() }
     @JavascriptInterface fun updRollback() { Host.main.post { Host.rollback("手動換回上一版") } }

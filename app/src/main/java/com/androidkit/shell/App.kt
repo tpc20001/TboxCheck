@@ -32,7 +32,7 @@ class App : Application() {
 
 /**
  * 閃退：記下每條執行緒在做什麼 → 自動重開。
- * 10 分鐘內第 2 次閃退：重開時先把背景工作全部暫停；第 3 次：不再重開。
+ * 10 分鐘內第 2 次閃退：重開時畫面上方提醒看 LOG；第 3 次：不再重開。
  */
 object Crash {
     private const val WINDOW = 10 * 60_000L

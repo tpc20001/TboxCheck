@@ -7,7 +7,7 @@
   5. build.yml 跟 www/gh_workflow.txt 一樣
   6. 沒有把密碼、金鑰放進來（repo 是公開的）
   7. 打一次更新包，檢查內容
-  8. 畫面實際跑一次（電腦有 Chrome＋playwright 才跑）：每一頁、背景工作、暫停、遠端 API、重新載入接回工作
+  8. 畫面實際跑一次（電腦有 Chrome＋playwright 才跑）：每一頁、旋鈕焦點、裁切、引導測試、遠端 API、重新載入接回工作
 --ci：雲端打包時用，跳過第 8 項
 """
 import json, os, re, shutil, subprocess, sys, tempfile, zipfile

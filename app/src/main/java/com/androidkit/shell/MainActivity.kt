@@ -92,7 +92,6 @@ class MainActivity : AppCompatActivity() {
             ctl.isAppearanceLightStatusBars = light; ctl.isAppearanceLightNavigationBars = light
         } catch (_: Exception) {}
     }
-    /** 🏠 封面用：最近使用畫面看不到內容、不能截圖 */
 
     // ---------- Tbox 體檢
     fun askMic() { try { micPermL.launch(Manifest.permission.RECORD_AUDIO) } catch (e: Exception) { KLog.err("要麥克風權限", e) } }

@@ -27,7 +27,7 @@ import java.util.zip.ZipFile
 
 /**
  * 畫面宿主：整個 App 只有一個 WebView，放在這裡（不是放在 Activity 裡）。
- * 畫面關掉（返回鍵、滑掉）WebView 還在，畫面裡的背景工作照跑；再打開就接回同一個。
+ * 畫面關掉（返回鍵、滑掉）WebView 還在，畫面的狀態都還在；再打開就接回同一個。
  *
  * 畫面＝www 資料夾：內建在 APK 的 assets/www；熱更新包裝到 files/www，版本比較新就用它。
  * 換新版後 15 秒內畫面沒有回報「開好了」（KIT.ready），就自動換回舊版。

@@ -14,7 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
-/** 通知：背景工作中（常駐、安靜）＋一般通知（完成、提醒）。 */
+/** 通知：📡 遠端網頁開著時的常駐通知（安靜）＋一般通知（例如閃退重開）。 */
 object Notify {
     const val CH_RUN = "kit_run"; const val CH_MSG = "kit_msg"; const val ONGOING_ID = 1
     @Volatile var title = ""
@@ -23,7 +23,7 @@ object Notify {
 
     fun channels(c: Context) {
         val nm = c.getSystemService(NotificationManager::class.java) ?: return
-        nm.createNotificationChannel(NotificationChannel(CH_RUN, "背景工作中", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CH_RUN, "遠端網頁開著", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_MSG, "通知", NotificationManager.IMPORTANCE_DEFAULT))
     }
     private fun open(c: Context): PendingIntent = PendingIntent.getActivity(
@@ -35,7 +35,7 @@ object Notify {
         .setContentText(text.ifEmpty { "點這裡回到 App" }).setOngoing(true).setOnlyAlertOnce(true)
         .setContentIntent(open(c)).build()
 
-    /** 常駐通知開／關（有背景工作或 📡 遠端網頁開著時開，切到背景才不會被系統殺掉） */
+    /** 常駐通知開／關（📡 遠端網頁開著時開，切到背景才不會被系統殺掉） */
     fun keep(c: Context, on: Boolean) {
         try {
             val i = Intent(c, KeepAlive::class.java)
@@ -55,7 +55,7 @@ object Notify {
     }
 }
 
-/** 前景服務：讓 App 在背景也活著（畫面關了，背景工作和遠端網頁照跑）。 */
+/** 前景服務：讓 App 在背景也活著（畫面關了，📡 遠端網頁照跑）。 */
 class KeepAlive : Service() {
     companion object { @Volatile var running = false }
     override fun onBind(i: Intent?): IBinder? = null
