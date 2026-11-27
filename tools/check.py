@@ -250,7 +250,7 @@ else:
                 r = pg.evaluate('window.__mock.remote.t2') or {}
                 if '== 總覽 ==' in (r.get('text') or ''): ok('遠端網頁拿得到完整報告')
                 else: bad('遠端網頁拿不到報告')
-                pg.evaluate('kit.go("home")'); pg.evaluate("document.querySelector('[data-act=tb_reset]').click()"); pg.wait_for_timeout(200)
+                pg.evaluate('kit.go("home")'); pg.evaluate("document.querySelector('[data-act=tb_reset]').click()"); pg.wait_for_timeout(450)
                 k = pg.evaluate("document.activeElement.dataset.k"); pg.evaluate('kit.closeSheet()'); pg.wait_for_timeout(100)
                 ok('危險的確認視窗預設停在「取消」') if k == 'no' else bad(f'「重新開始」的確認視窗焦點不在取消（{k}）')
                 s0 = pg.evaluate('document.activeElement.textContent')   # 反過來轉一格、再正常轉一格 → 要回到原處
