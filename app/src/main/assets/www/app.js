@@ -245,12 +245,11 @@ function infoText(i) {
 kit.page({
   id: 'tb_info', title: '① 系統資訊', icon: '①',
   render(el) {
-    el.innerHTML = strip('tb_info') + `<div class="row"><button class="btn" data-act="tb_info_re">↻ 重新整理</button><button class="btn" data-act="tb_info_save">💾 存到下載資料夾</button><span id="tiMsg" class="mut small"></span></div><div id="tiBody"></div>`;
+    el.innerHTML = strip('tb_info') + `<div class="row"><button class="btn" data-act="tb_info_re">↻ 重新整理</button><span id="tiMsg" class="mut small"></span></div><div id="tiBody"></div>`;
     $('#tiBody', el).innerHTML = infoCards(getInfo()); if (INFO) done('tb_info');
   },
 });
 kit.act('tb_info_re', () => { const b = $('#tiBody'); if (b) b.innerHTML = infoCards(getInfo()); txt('tiMsg', '已更新 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); });
-kit.act('tb_info_save', () => { const i = getInfo(); if (!i) return preview(); const p = save('info', infoText(i)); txt('tiMsg', p ? '已存到 ' + p : '存檔失敗'); });
 
 // =====================================================================
 // ② 裁切測試：鋪滿 1～1000 號格子（50 欄 × 20 列），四邊上紅、下綠、左藍、右黃
@@ -355,7 +354,7 @@ window.onKeyRaw = s => {
 kit.page({
   id: 'tb_keys', title: '③ 按鍵測試', icon: '③',
   render(el) {
-    el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_guide">🧭 引導測試（自動對照）</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><button class="btn" data-act="tb_keys_save">💾 匯出到下載資料夾</button><span id="tkCount" class="mut small"></span></div>
+    el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_guide">🧭 引導測試（自動對照）</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><span id="tkCount" class="mut small"></span></div>
       <div id="tkGuide"></div>
       <p class="small mut">推薦 🧭 引導測試：照畫面一步一步做（約 1–2 分鐘，中間按鍵不會動到畫面），做完自動變成「實體動作 → 代碼」對照表，報告裡也有。</p>
       <div class="tb-cols tb-wide"><pre id="tkLog" class="tb-log"></pre>
@@ -411,7 +410,6 @@ kit.act('tb_guide', () => {
   drawGuide();
 });
 kit.act('tb_keys_clear', () => { KEYS.length = 0; KSUM.clear(); GUIDE.length = 0; drawKeys(); drawGuide(); keep(); });
-kit.act('tb_keys_save', () => { if (!N) return preview(); const p = save('keys', KEYS.slice().reverse().join('\n')); kit.toast(p ? '已存到 ' + p : '存檔失敗', 4000); });
 
 // =====================================================================
 // ④ 麥克風：語音辨識、Google 介面辨識、收音音量
