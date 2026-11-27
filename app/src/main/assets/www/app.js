@@ -108,13 +108,10 @@ document.addEventListener('keydown', e => {
 // （被移除的元素不會觸發 focusout，所以用輪詢；只是比對一個值，很省）
 setInterval(() => {
   if (crop || emb || (document.activeElement && document.activeElement !== document.body)) return;
-  focusIn(!$('#sheet').hidden ? $('#sheet') : document.body.classList.contains('drawer') ? $('#drawer') : $('#page'));
+  const sc = scopeEl(); focusIn(sc === document.body ? $('#page') : sc);
 }, 300);
 // 外殼把旋鈕／滾輪轉成這個
-window.onRotate = s => {
-  if (crop) return;
-  move(+s > 0 ? 1 : -1);
-};
+window.onRotate = s => { if (!crop && !emb) move(+s > 0 ? 1 : -1); };
 // 返回鍵：裁切格子開著就先關掉
 const back0 = window.onBack;
 window.onBack = () => { if (emb) { embClose(); return true; } if (crop) { cropClose(); return true; } return back0 ? back0() : false; };
