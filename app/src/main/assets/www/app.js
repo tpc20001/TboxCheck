@@ -219,10 +219,24 @@ kit.act('tb_reset', async () => {
   [KEYS, GUIDE, MIC, SPLIT].forEach(a => { a.length = 0; }); DONE.clear(); for (const k in ANS) delete ANS[k]; keep();
   kit.log.w('測試結果清掉了，重新開始'); kit.redraw();
 });
+// 根據你的答案先給正式介面的方向（只是初步建議，最後還是看整份報告）
+function advice() {
+  const a = k => ANS[k] || '', out = [];
+  const ok = ['分割・方法一', '分割・方法二', '分割・相鄰'].filter(k => a(k) === '並排了');
+  if (ok.length) out.push(`分割：${ok.join('、').replace(/分割・/g, '')} 可以並排 → 正式介面用 YouTube App＋地圖 App 並排`);
+  else if (a('分割・方法三') === '順') out.push('分割：系統並排不行，但內嵌網頁版順 → 正式介面走路線 A（自己的 App 裡左右各放網頁）');
+  else if (a('分割・方法三')) out.push('分割：幾種方法都不理想 → 需要再想辦法');
+  if (a('裁切・全螢幕') === '都看得到') out.push('畫面：全螢幕四邊都看得到 → 正式介面可以用全螢幕');
+  else if (a('裁切・全螢幕') === '有被切掉' || a('裁切・一般模式') === '有被切掉') out.push('畫面：有被切掉 → 正式介面四邊要留白（看報告裡量到的大小）');
+  if (/^(對|部分對)$/.test(a('麥克風・辨識'))) out.push('語音：辨識可以用 → 正式介面可以放語音按鈕');
+  else if (a('麥克風・辨識')) out.push('語音：辨識不行 → 先不做語音輸入');
+  if (a('分割・旋鈕') === '只能動一邊') out.push('旋鈕：並排時只能控制一邊 → 正式介面要有「切換左右」的鍵');
+  return out.join('\n');
+}
 function reportText() {
   const p = kit.perf.cur || {}, now = new Date().toLocaleString('zh-TW', { hour12: false });
   const miss = TESTS.slice(1).filter(t => !DONE.has(t[0])).map(t => t[1] + ' ' + t[2]);
-  const sec = [['總覽', `已測 ${5 - miss.length}／5${miss.length ? '；還沒測：' + miss.join('、') : '，全部測完'}`], ['你的判斷與量測', ansText()], ['引導測試結論', verdict()], ['系統資訊', infoText(getInfo())],
+  const sec = [['總覽', `已測 ${5 - miss.length}／5${miss.length ? '；還沒測：' + miss.join('、') : '，全部測完'}`], ['初步建議（依你的答案）', advice()], ['你的判斷與量測', ansText()], ['引導測試結論', verdict()], ['系統資訊', infoText(getInfo())],
     ['效能（存報告當下）', p.cpu != null ? `App CPU ${Math.round(p.cpu)}%、記憶體可用 ${kit.fmtSize(p.ramFree)}／${kit.fmtSize(p.ramTotal)}、這個 App 用 ${kit.fmtSize(p.appMem)}` : ''],
     ['麥克風', MIC.join('\n')], ['分割畫面', SPLIT.slice().reverse().join('\n')],
     ['引導測試（實體動作 → 代碼）', guideText()], ['按鍵紀錄（舊→新）', KEYS.slice().reverse().join('\n')]];
