@@ -27,6 +27,7 @@
       audio: { micFeature: true, speech: true, inputs: ['內建麥克風 mic'] },
       known: [{ name: 'YouTube', pkg: 'com.google.android.youtube', ver: '19.0' }, { name: 'Google 地圖', pkg: 'com.google.android.apps.maps', ver: '' }],
       home: 'com.carlinkit.launcher', thermal: [{ name: 'cpu-1-0', c: 38.5 }, { name: 'rf-pa1-therm-usr', c: 81.5 }], apps: [{ pkg: 'com.google.android.youtube', name: 'YouTube' }] }),
+    saveDownload: (n, t) => { (S.saved = S.saved || []).push({ n, t }); return 'Download/Tbox/' + n; },
     micPerm: () => true, tboxTemps: () => JSON.stringify([{ name: 'cpu-1-0', c: 38.5 }, { name: 'rf-pa1-therm-usr', c: 81.5 }]),
   };
   window.KIT = new Proxy(impl, { get: (t, k) => (S.calls.push(k), t[k] || (() => null)) });

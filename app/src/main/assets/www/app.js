@@ -212,10 +212,12 @@ kit.act('tb_reset', async () => {
   kit.log.w('測試結果清掉了，重新開始'); kit.redraw();
 });
 function report() {
-  return save('report', [`Tbox 體檢報告 ${new Date().toLocaleString('zh-TW')}　畫面 ${kit.uiVer}`,
-    '== 你的判斷 ==', ansText() || '（沒按）', '== 效能（存報告當下）==', JSON.stringify(kit.perf.cur),
-    '== 系統資訊 ==', infoText(getInfo()), '== 麥克風 ==', MIC.join('\n') || '（沒測）',
-    '== 分割畫面 ==', SPLIT.slice().reverse().join('\n') || '（沒測）', '== 引導測試結論 ==', verdict() || '（沒測）', '== 引導測試（實體動作 → 代碼）==', guideText() || '（沒測）', '== 按鍵（舊→新）==', KEYS.slice().reverse().join('\n') || '（沒測）'].join('\n\n'));
+  const p = kit.perf.cur || {}, now = new Date().toLocaleString('zh-TW', { hour12: false });
+  const sec = [['你的判斷', ansText()], ['引導測試結論', verdict()], ['系統資訊', infoText(getInfo())],
+    ['效能（存報告當下）', p.cpu != null ? `App CPU ${Math.round(p.cpu)}%、記憶體可用 ${kit.fmtSize(p.ramFree)}／${kit.fmtSize(p.ramTotal)}、這個 App 用 ${kit.fmtSize(p.appMem)}` : ''],
+    ['麥克風', MIC.join('\n')], ['分割畫面', SPLIT.slice().reverse().join('\n')],
+    ['引導測試（實體動作 → 代碼）', guideText()], ['按鍵紀錄（舊→新）', KEYS.slice().reverse().join('\n')]];
+  return save('report', `Tbox 體檢報告　${now}　畫面 ${kit.uiVer}\n\n` + sec.map(([t, b]) => `== ${t} ==\n${b || '（沒測）'}`).join('\n\n'));
 }
 kit.act('tb_report', () => { if (!N) return preview(); const p = report(); txt('hmMsg', p ? '已存到 ' + p + '（傳給 Claude 就好）' : '存檔失敗'); });
 
@@ -250,8 +252,18 @@ function infoCards(i) {
     <div class="card" tabindex="0"><b>可以開的 App（${(i.apps || []).length}）</b>${(i.apps || []).map(a => `<div class="small">• ${esc(a.name)}　<span class="mut">${esc(a.pkg)}</span></div>`).join('')}</div>
   </div>`;
 }
-function infoText(i) {
-  return JSON.stringify(Object.assign({ 時間: new Date().toLocaleString('zh-TW'), 網頁畫面: `${innerWidth}x${innerHeight} dpr=${window.devicePixelRatio}`, 介面大小: kit.cfg.get('zoom') }, i || {}), null, 1);
+function infoText(i) {   // 報告用：人看得懂的文字
+  if (!i) return '（沒有資料）';
+  const d = i.display || {}, s = i.system || {}, m = i.multi || {}, au = i.audio || {};
+  return [`螢幕 ${d.realW}×${d.realH}、${d.dpi} dpi（${d.density}x）、最小寬度 ${d.swDp} dp、${Math.round(d.refresh || 0)} Hz、系統列 ${d.bars || '—'}`,
+    `網頁畫面 ${innerWidth}×${innerHeight}（×${window.devicePixelRatio}）、介面 ${kit.cfg.get('zoom')}%`,
+    `Android ${s.android}（API ${s.sdk}）、${s.model}（${s.device}）、${s.abi}、晶片 ${s.soc}、${s.build}`,
+    `自由視窗 ${yn(m.freeformFeature)}（enable_freeform_support=${m.enable_freeform_support}、force_resizable=${m.force_resizable_activities}）、子母畫面 ${yn(m.pip)}`,
+    `麥克風 ${yn(au.micFeature)}、語音辨識 ${yn(au.speech)}、收音：${(au.inputs || []).join('；') || '沒有'}`,
+    `常用 App：${(i.known || []).map(a => `${a.name} ${a.ver || '沒有'}`).join('、')}　桌面：${i.home}`,
+    '溫度：' + ((i.thermal || []).map(t => `${t.name} ${t.c.toFixed(1)}°C`).join('、') || '讀不到'),
+    '輸入裝置：\n' + (i.inputs || []).map(x => `  ${x.name}${x.virtual ? '（虛擬）' : ''}　${x.src}　vid=${x.vid} pid=${x.pid}`).join('\n'),
+    '可以開的 App：\n' + (i.apps || []).map(a => `  ${a.name}　${a.pkg}`).join('\n')].join('\n');
 }
 kit.page({
   id: 'tb_info', title: '① 系統資訊', icon: '①',
