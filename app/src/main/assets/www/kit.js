@@ -367,6 +367,7 @@ function drawRemote(box) {
   $('#rmPort', box).onchange = () => { cfg.set('remote_port', +$('#rmPort', box).value || 0); if (cfg.get('remote_on')) { remoteSet(true); drawRemote(box); } };
   $('#rmPin', box).onchange = () => { cfg.set('remote_pin', $('#rmPin', box).value.trim()); if (cfg.get('remote_on')) { remoteSet(true); drawRemote(box); } };
 }
+kit.remoteSet = (...a) => remoteSet(...a);
 function remoteSet(on, port, pin) {
   if (port) cfg.set('remote_port', port); if (pin != null) cfg.set('remote_pin', pin);
   if (!on) { call('remoteStop'); cfg.set('remote_on', false); keepAlive(); return; }

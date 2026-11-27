@@ -202,11 +202,17 @@ kit.page({
     el.innerHTML = strip('home') + `<div class="tb-cols">
       <div class="card hero"><b>${esc(kit.brand.title)}</b> <span class="tag ${n >= 5 ? 'ok' : ''}">已測 ${n}／5</span>
         <p class="mut small">${esc(kit.uiVer)}${N ? '・外殼 S' + call('shell') : '（預覽）'}${i ? `<br>${d.realW}×${d.realH}・${d.dpi} dpi・Android ${esc(s.android)}` : ''}</p>
-        <div class="row"><button class="btn pri" data-act="tb_report">📦 存成一份報告</button><button class="btn" data-act="tb_reset">🗑 重新開始</button></div><div id="hmMsg" class="mut small"></div></div>
+        <div class="row"><button class="btn pri" data-act="tb_report">📦 存成一份報告</button><button class="btn" data-act="tb_reset">🗑 重新開始</button></div><div id="hmMsg" class="mut small"></div>${rmLine()}</div>
       <div class="card"><b>測試順序</b><ol class="tb-ol">${['拍照', '一般、全螢幕各看一次', '🧭 引導測試，照指示做', '▶ 一鍵測試', '三種方法都試'].map((h, k) => { const [id, ic, nm] = TESTS[k + 1]; return `<li class="${DONE.has(id) ? 'ok' : ''}">${ic} ${nm}：${h}</li>`; }).join('')}</ol></div>
       <div class="card"><b>怎麼操作</b><p class="small">轉＝下一個／上一個（頭尾相接）<br>上下左右＝往那個方向（數字欄：左右＝減／加）<br>按下＝確定　返回＝上一頁<br>黃框＝目前選到的（轉的方向反了：⚙ 設定）<br>字太小：下方「%」調大小<br>☁ 有新版會跳「⬇ 更新」</p></div></div>`;
   },
 });
+// 遠端網頁開著時，首頁直接寫網址和 PIN（手機打這個就能看結果、下載報告）
+function rmLine() {
+  const r = jcall('remoteStatus') || {}; if (!r.on) return N ? '<button class="btn sm" data-act="tb_rm">📡 開遠端網頁（用手機看結果、下載報告）</button>' : '';
+  return `<p class="small">📡 ${(r.ips || []).map(i => `http://${esc(i.ip)}:${r.port}`).join('　') || '（沒連網）'}　PIN <b>${esc(kit.cfg.get('remote_pin'))}</b></p>`;
+}
+kit.act('tb_rm', () => { kit.remoteSet(true); kit.redraw(); });
 const MIC = [];
 kit.act('tb_reset', async () => {
   if (!await kit.ask('清掉全部測試結果？', '按鍵紀錄、對照表、麥克風、分割畫面的結果和打勾都會清掉（LOG 不會）。', '清掉')) return;
