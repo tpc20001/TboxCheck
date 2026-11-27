@@ -62,7 +62,6 @@ const DEFAULTS = {
   keep_alive: true,
   remote_on: false, remote_port: 0, remote_pin: '',
   gh_repo: '', cloud_auto: true, cloud_skip: '',
-  nav_closed: {},
 };
 kit.DEFAULTS = DEFAULTS;
 const cfg = kit.cfg = {
@@ -160,30 +159,24 @@ kit.GROUPS = [
   ['系統', '#4dabf7', ['perf', 'set', 'upd', 'log']],
   ['其他', '#868e96', ['help']],
 ];
-const nav = kit.nav = { cur: '', hist: [], badges: {} };
-/** 選單右邊的小數字：kit.nav.badge('頁id', '3')（空字串＝拿掉） */
-nav.badge = (id, txt) => { nav.badges[id] = txt; const b = $(`#drawer [data-go="${id}"] .badge`); if (b) { b.textContent = txt || ''; b.hidden = !txt; } };
+const nav = kit.nav = { cur: '', hist: [] };
 
 function drawNav() {
-  const closed = cfg.get('nav_closed') || {};
   const used = new Set();
   let h = `<div class="dr-head"><b>${esc(kit.brand.title || kit.brand.name)}</b><small>畫面 ${esc(kit.uiVer)}${N ? '　外殼 S' + call('shell') : '（預覽）'}</small></div>`;
   for (const [g, color, ids] of kit.GROUPS) {
     const list = ids.filter(id => PAGES[id]); list.forEach(id => used.add(id));
     if (!list.length) continue;
-    h += `<div class="grp ${closed[g] ? 'closed' : ''}"><button class="grp-h" data-act="nav_grp" data-arg="${esc(g)}" style="--gc:${esc(color)}">${esc(g)}<span>▾</span></button><div class="grp-b">`;
-    for (const id of list) h += navItem(id);
-    h += '</div></div>';
+    h += `<div class="grp-h" style="--gc:${esc(color)}">${esc(g)}</div>` + list.map(navItem).join('');   // 分組標題只是字，旋鈕不會停在上面
   }
   const rest = pageOrder.filter(id => !used.has(id) && !PAGES[id].hidden);
-  if (rest.length) h += `<div class="grp"><div class="grp-b">${rest.map(navItem).join('')}</div></div>`;
+  h += rest.map(navItem).join('');
   $('#drawer').innerHTML = h;
 }
 function navItem(id) {
-  const p = PAGES[id], b = nav.badges[id] || '';
-  return `<button class="nav-i ${nav.cur === id ? 'on' : ''}" data-go="${id}"><span class="ic">${p.icon}</span><span class="nm">${esc(p.title)}</span><span class="badge" ${b ? '' : 'hidden'}>${esc(b)}</span></button>`;
+  const p = PAGES[id];
+  return `<button class="nav-i ${nav.cur === id ? 'on' : ''}" data-go="${id}"><span class="ic">${p.icon}</span><span class="nm">${esc(p.title)}</span></button>`;
 }
-kit.act('nav_grp', g => { const c = cfg.get('nav_closed') || {}; c[g] = !c[g]; cfg.set('nav_closed', c, true); drawNav(); });
 function drawer(on) { document.body.classList.toggle('drawer', on); }
 kit.act('menu', () => drawer(!document.body.classList.contains('drawer')));
 document.addEventListener('click', e => {
@@ -196,7 +189,7 @@ kit.go = (id, noHist) => {
   const p = PAGES[id] || PAGES.home || PAGES[pageOrder[0]]; if (!p) return;
   nav.cur = p.id; drawer(false);
   if (!noHist && nav.hist[nav.hist.length - 1] !== p.id) { nav.hist.push(p.id); if (nav.hist.length > 30) nav.hist.shift(); }
-  $('#pgTitle').textContent = p.title;
+  $('#pgTitle').textContent = p.icon + ' ' + p.title;
   $$('#drawer .nav-i').forEach(b => b.classList.toggle('on', b.dataset.go === p.id));
   const el = $('#page'); el.innerHTML = ''; el.dataset.page = p.id; el.scrollTop = 0; window.scrollTo(0, 0);
   try { p.render && p.render(el); } catch (e) { log.err('畫頁面 ' + p.id, e); el.innerHTML = `<div class="card bad">這頁出錯了，已記到 LOG。<br><small>${esc(e.message)}</small></div>`; }

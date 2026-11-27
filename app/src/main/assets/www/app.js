@@ -250,7 +250,7 @@ function infoCards(i) {
 }
 const infoText = i => (i ? infoSecs(i).map(([t, rows]) => `【${t}】\n` + rows.map(([k, v]) => `  ${k ? k + '：' : ''}${v == null || v === '' ? '—' : v}`).join('\n')).join('\n') : '（沒有資料）');
 kit.page({
-  id: 'tb_info', title: '① 系統資訊', icon: '①',
+  id: 'tb_info', title: '系統資訊', icon: '①',
   render(el) {
     el.innerHTML = strip('tb_info') + `<div class="row"><button class="btn" data-act="tb_info_re">↻ 重新整理</button><span id="tiMsg" class="mut small"></span></div><div id="tiBody"></div>`;
     $('#tiBody', el).innerHTML = infoCards(getInfo()); if (INFO) done('tb_info');
@@ -271,7 +271,7 @@ function ovOpen(id, html) {
 }
 const ovDone = () => { kit.fit(); setTimeout(() => focusIn($('#page')), 60); };
 kit.page({
-  id: 'tb_crop', title: '② 裁切測試', icon: '②',
+  id: 'tb_crop', title: '裁切測試', icon: '②',
   render(el) {
     el.innerHTML = strip('tb_crop') + `<div class="card"><b>畫面會被切掉多少？</b>
       <p>按下面的按鈕，畫面會鋪滿 1～1000 號格子（50 欄 × 20 列）。四邊顏色：<b style="color:#f55">上紅</b>、<b style="color:#5d5">下綠</b>、<b style="color:#69f">左藍</b>、<b style="color:#ee4">右黃</b>。</p>
@@ -351,7 +351,7 @@ window.onKeyRaw = s => {
   } catch (e) { kit.log.err('按鍵記錄', e); }
 };
 kit.page({
-  id: 'tb_keys', title: '③ 按鍵測試', icon: '③',
+  id: 'tb_keys', title: '按鍵測試', icon: '③',
   render(el) {
     el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_guide">🧭 引導測試（自動對照）</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><span id="tkCount" class="mut small"></span></div>
       <div id="tkGuide"></div>
@@ -483,7 +483,7 @@ window.onMicLevel = s => {
   } catch (e) { kit.log.err('收音測試', e); }
 };
 kit.page({
-  id: 'tb_mic', title: '④ 麥克風', icon: '④',
+  id: 'tb_mic', title: '麥克風', icon: '④',
   render(el) {
     el.innerHTML = strip('tb_mic') + `<div class="row tb-big"><button class="btn pri" data-act="tb_mic_all">▶ 一鍵測試（音量 → 語音）</button><button class="btn" data-act="tb_speech_ui">Google 語音介面</button></div>
       <div class="tb-cols"><div class="card"><div id="tmSt">按「一鍵測試」：先收音 4 秒看音量，接著自動開始語音辨識。</div><div id="tmRes" class="tb-res"></div></div>
@@ -504,7 +504,7 @@ window.onSplit = s => {
   txt('tsLog', SPLIT.slice(0, 8).join('\n'));
 };
 kit.page({
-  id: 'tb_split', title: '⑤ 分割畫面', icon: '⑤',
+  id: 'tb_split', title: '分割畫面', icon: '⑤',
   render(el) {
     const row = (btns, k, opts) => `<div class="tb-m"><div class="row">${btns}</div>${ask(k, '結果：', opts)}</div>`;
     const b = (arg, t, pri) => `<button class="btn ${pri ? 'pri' : ''}" data-act="tb_split_pair" data-arg="${arg}">${t}</button>`;
