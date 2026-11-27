@@ -12,17 +12,16 @@ import org.json.JSONObject
 import kotlin.system.exitProcess
 
 /**
- * App 一開就跑：LOG、閃退處理（記錄＋自動重開）、通知頻道、資料庫備份、畫面卡住偵測。
+ * App 一開就跑：LOG、閃退處理（記錄＋自動重開）、通知頻道、畫面卡住偵測。
  */
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
         ctx = applicationContext
-        KLog.init(this); Db.init(this)
+        KLog.init(this)
         KLog.w("—— App 啟動（外殼 S${BuildConfig.VERSION_CODE}）")
         Crash.install(this)
         try { Notify.channels(this) } catch (e: Throwable) { KLog.err("通知頻道", e) }
-        Thread({ Db.dailyBackup() }, "db-backup").start()
         Watchdog.start()
     }
     companion object {

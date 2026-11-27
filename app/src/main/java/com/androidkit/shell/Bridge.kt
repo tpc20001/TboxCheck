@@ -86,17 +86,6 @@ class Bridge {
         if (!t.renameTo(f)) { f.delete(); t.renameTo(f) }; true
     } catch (e: Exception) { KLog.err("存資料 $name", e); false }
 
-    // ---------- 資料庫（SQLite）
-    @JavascriptInterface fun dbExec(sql: String, args: String): String = Db.exec(sql, args)
-    @JavascriptInterface fun dbQuery(sql: String, args: String): String = Db.query(sql, args)
-    /** 不卡畫面的版本：做完回 onDb {id, ...} */
-    @JavascriptInterface fun dbAsync(id: String, kind: String, sql: String, args: String) {
-        Host.io.launch {
-            val r = if (kind == "q") Db.query(sql, args) else Db.exec(sql, args)
-            Host.js("onDb", JSONObject(r).put("id", id).toString())
-        }
-    }
-
     // ---------- 手機狀態
     @JavascriptInterface fun perf(): String = Sys.perf(c)
     @JavascriptInterface fun net(): String = Sys.net(c)

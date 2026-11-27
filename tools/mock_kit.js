@@ -10,7 +10,6 @@
     log: (k, m) => { S.logs.push(k + ' ' + m); if (k === 'err') console.error('KIT-ERR ' + m); },
     logList: () => JSON.stringify([{ name: 'app_log.txt', size: 100, time: Date.now() }]), logTail: () => S.logs.join('\n'),
     dataRead: n => LS('d_' + n) || '', dataWrite: (n, t) => { LS('d_' + n, t); return true; },
-    dbAsync: (id, kind, sql) => cb('onDb', { id, ok: true, rows: [], changes: 1 }),
     perf: () => JSON.stringify({ cpu: 12, cores: 8, ramTotal: 8e9, ramFree: 3e9, appMem: 1e8, battery: 70, batTemp: 34, charging: true, thermal: 0, diskFree: 5e10, diskTotal: 1.28e11, net: { online: true, wifi: true } }),
     crashInfo: () => JSON.stringify({ recent: 0, pauseAll: false }), apps: () => '[]',
     keepAlive: (on, t, x) => { S.keep = { on, t, x }; },

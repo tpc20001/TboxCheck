@@ -103,30 +103,6 @@ kit.data = {
 };
 
 // =====================================================================
-// 資料庫（SQLite）：await kit.db.q('SELECT …', [參數]) → 列的陣列；await kit.db.run('INSERT …', [參數])
-// 新表寫在 kit.SCHEMA（app.js 用 kit.SCHEMA.push）；舊表加欄位寫在 kit.MIGRATE。不刪表、不改欄位型態。
-// =====================================================================
-kit.SCHEMA = [];
-kit.MIGRATE = [];   // ['表', '欄位', 'TEXT DEFAULT ""']
-const dbWait = new Map(); let dbSeq = 0;
-window.onDb = s => { try { const r = JSON.parse(s); const w = dbWait.get(r.id); if (w) { dbWait.delete(r.id); w(r); } } catch (e) { log.err('資料庫回傳', e); } };
-function dbCall(kind, sql, args) {
-  if (!has('dbAsync')) return Promise.resolve({ ok: false, rows: [], err: '沒有資料庫（瀏覽器預覽）' });
-  return new Promise(res => { const id = 'd' + (++dbSeq); dbWait.set(id, res); call('dbAsync', id, kind, sql, JSON.stringify(args || [])); });
-}
-kit.db = {
-  async q(sql, args) { const r = await dbCall('q', sql, args); if (!r.ok && N) log.err('查資料庫', r.err + '｜' + sql); return r.rows || []; },
-  async run(sql, args) { const r = await dbCall('x', sql, args); if (!r.ok && N) log.err('寫資料庫', r.err + '｜' + sql); return r; },
-  async init() {
-    for (const s of kit.SCHEMA) await this.run(s);
-    for (const [t, c, type] of kit.MIGRATE) {
-      const cols = await this.q(`PRAGMA table_info(${t})`);
-      if (cols.length && !cols.some(x => x.name === c)) { await this.run(`ALTER TABLE ${t} ADD COLUMN ${c} ${type}`); log.w(`資料庫：${t} 加欄位 ${c}`); }
-    }
-  },
-};
-
-// =====================================================================
 // 小工具：提示、確認、彈出視窗、提示列
 // =====================================================================
 let toastT = 0;
@@ -639,7 +615,6 @@ kit.boot = async () => {
     cfg.load(); applyTheme(); fit();
     $('#appTitle').textContent = kit.brand.title || kit.brand.name;
     if (window.APP && typeof APP.init === 'function') await APP.init();     // app.js 的初始化
-    await kit.db.init();
     if ((jcall('crashInfo') || {}).pauseAll) { call('crashClearPause'); kit.bar('crash', '⚠ 10 分鐘內閃退了 2 次，看一下 📜 LOG。<span class="grow"></span><button class="btn sm" data-act="unbar" data-arg="crash">知道了</button>', 'warn'); }
     const notice = call('takeNotice'); if (notice) kit.bar('notice', '⚠ ' + esc(notice).replace(/\n/g, '<br>') + '<span class="grow"></span><button class="btn sm" data-act="unbar" data-arg="notice">知道了</button>', 'warn');
     drawNav();
