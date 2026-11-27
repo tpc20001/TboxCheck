@@ -561,7 +561,7 @@ kit.act('upd_builtin', async () => { if (await kit.ask('回到 APK 內建的畫�
 function drawCloud(box) {
   box.innerHTML = `<b>☁ 雲端更新（GitHub）</b><p class="mut small">設定一次之後：AI 改好推到 GitHub，雲端自動打包，每支手機的 App 自己跳「☁ 有新版」。</p>
     <div class="srow"><div class="grow">GitHub repo<br><small class="mut">帳號/repo，例如 tpc20001/MyApp${kit.brand.github ? '；空白＝用 ' + esc(kit.brand.github) : ''}</small></div><input type="text" id="ghRepo" value="${esc(cfg.get('gh_repo') || '')}" placeholder="${esc(kit.brand.github || '帳號/repo')}"></div>
-    <label class="srow"><div class="grow">自動檢查（開 App 1 分鐘後、之後每 6 小時）</div><input type="checkbox" class="sw" id="ghAuto" ${cfg.get('cloud_auto') ? 'checked' : ''}></label>
+    <label class="srow"><div class="grow">自動檢查（開 App 15 秒後、之後每小時）</div><input type="checkbox" class="sw" id="ghAuto" ${cfg.get('cloud_auto') ? 'checked' : ''}></label>
     <div class="row"><button class="btn" data-act="cloud_test">🔍 測試</button><button class="btn" data-act="copy_yml">📋 複製 build.yml</button></div><div id="ghRes" class="small"></div>`;
   $('#ghRepo', box).onchange = e => cfg.set('gh_repo', e.target.value.trim());
   $('#ghAuto', box).onchange = e => cfg.set('cloud_auto', e.target.checked);
@@ -682,7 +682,7 @@ kit.boot = async () => {
     if (cfg.get('remote_on')) { const r = call('remoteStart', remotePort(), cfg.get('remote_pin') || ''); if (r && r !== 'OK') kit.bar('remote', '📡 遠端網頁開不起來：' + esc(r), 'warn'); }
     samplePerf(); setInterval(kit.safe(samplePerf, '效能'), 3000); keepAlive();
     const auto = () => { if (cfg.get('cloud_auto') && repoOk(kit.repo())) cloudCheck(false).catch(e => log.err('自動檢查更新', e)); };
-    setTimeout(auto, 60000); setInterval(auto, 6 * 3600000);
+    setTimeout(auto, 15000); setInterval(auto, 3600000);   // 車上每次開的時間短：開 15 秒就查，之後每小時
     log.w(`畫面 ${kit.uiVer} 開好了（${now() - t0} ms）`);
     call('ready', kit.uiVer);              // 跟外殼說開好了（沒說的話 15 秒後會自動換回舊版）
   } catch (e) {
