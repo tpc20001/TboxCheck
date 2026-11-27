@@ -98,7 +98,6 @@ class Bridge {
     // ---------- 畫面
     @JavascriptInterface fun bars(hex: String, light: Boolean) { onAct { it.bars(hex, light) } }
     @JavascriptInterface fun copy(t: String) { Host.main.post { (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("text", t)) } }
-    @JavascriptInterface fun openUrl(u: String) = Host.openUrl(u)
 
     // ---------- 權限
     @JavascriptInterface fun askNotify() { onAct { it.askNotify() } }

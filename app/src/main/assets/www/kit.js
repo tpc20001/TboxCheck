@@ -521,7 +521,6 @@ kit.act('cloud_test', async () => {
   const r = await cloudCheck(true);
   if (o) o.innerHTML = (r.ok ? '✅ ' : '❌ ') + esc(r.msg || '');
 });
-kit.act('open_url', u => { if (!N) return window.open(u); call('openUrl', u); });
 
 // =====================================================================
 // 📜 LOG 頁
