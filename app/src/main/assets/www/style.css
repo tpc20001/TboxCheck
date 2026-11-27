@@ -150,3 +150,5 @@ button:focus,[data-go]:focus,[data-act]:focus,input:focus,select:focus,textarea:
 .tb-embl{position:absolute;left:50%;top:6px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:2px 12px;border-radius:8px;font-size:13px;pointer-events:none}
 [data-theme=light]{--focus:#1d4ed8}
 .tb-verdict{font:600 15px/1.6 var(--font);margin:6px 0;white-space:pre-wrap}
+.tb-q{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}.tb-q span{flex:0 1 auto;margin-right:4px}
+.tb-m{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.tb-m .tb-q{border:0}

@@ -162,13 +162,21 @@ const TESTS = [
   ['tb_keys', '③', '按鍵測試'], ['tb_mic', '④', '麥克風'], ['tb_split', '⑤', '分割畫面'],
 ];
 const DONE = new Set();   // 測過的頁 → 分頁按鈕打勾
+// 你的判斷：看完畫面按一下（✅／❌），報告裡就有，不一定要拍照
+const ANS = {};
+const ask = (k, q, opts) => `<div class="tb-q"><span>${esc(q)}</span>${opts.map(o => `<button class="btn sm ${ANS[k] === o ? 'pri' : ''}" data-act="tb_ans" data-arg="${esc(k + '|' + o)}">${esc(o)}</button>`).join('')}</div>`;
+kit.act('tb_ans', a => {
+  const [k, v] = a.split('|'); ANS[k] = v; keep(); kit.log.w(`你的判斷：${k} → ${v}`);
+  $$(`[data-act="tb_ans"]`).forEach(b => { if (b.dataset.arg.startsWith(k + '|')) b.classList.toggle('pri', b.dataset.arg === a); });
+});
+const ansText = () => Object.entries(ANS).map(([k, v]) => `${k}：${v}`).join('\n');
 // 測試結果存起來：盒子重開、App 被關掉也還在（首頁「🗑 重新開始」才會清）
 let stT = 0;
-function keep() { clearTimeout(stT); stT = setTimeout(() => kit.data.set('tb_state', { done: [...DONE], keys: KEYS.slice(0, 300), ksum: [...KSUM], guide: GUIDE, mic: MIC, split: SPLIT }), 1500); }
+function keep() { clearTimeout(stT); stT = setTimeout(() => kit.data.set('tb_state', { done: [...DONE], keys: KEYS.slice(0, 300), ksum: [...KSUM], guide: GUIDE, mic: MIC, split: SPLIT, ans: ANS }), 1500); }
 function loadState() {
   const d = kit.data.get('tb_state', null); if (!d) return;
   (d.done || []).forEach(x => DONE.add(x)); KEYS.push(...(d.keys || [])); (d.ksum || []).forEach(([k, v]) => KSUM.set(k, v));
-  GUIDE.push(...(d.guide || [])); MIC.push(...(d.mic || [])); SPLIT.push(...(d.split || []));
+  GUIDE.push(...(d.guide || [])); MIC.push(...(d.mic || [])); SPLIT.push(...(d.split || [])); Object.assign(ANS, d.ans || {});
 }
 function done(id) {
   if (DONE.has(id)) return; DONE.add(id); keep();
@@ -200,12 +208,12 @@ kit.page({
 const MIC = [];
 kit.act('tb_reset', async () => {
   if (!await kit.ask('清掉全部測試結果？', '按鍵紀錄、對照表、麥克風、分割畫面的結果和打勾都會清掉（LOG 不會）。', '清掉')) return;
-  [KEYS, GUIDE, MIC, SPLIT].forEach(a => { a.length = 0; }); KSUM.clear(); DONE.clear(); keep();
+  [KEYS, GUIDE, MIC, SPLIT].forEach(a => { a.length = 0; }); KSUM.clear(); DONE.clear(); for (const k in ANS) delete ANS[k]; keep();
   kit.log.w('測試結果清掉了，重新開始'); kit.redraw();
 });
 function report() {
   return save('report', [`Tbox 體檢報告 ${new Date().toLocaleString('zh-TW')}　畫面 ${kit.uiVer}`,
-    '== 效能（存報告當下）==', JSON.stringify(kit.perf.cur),
+    '== 你的判斷 ==', ansText() || '（沒按）', '== 效能（存報告當下）==', JSON.stringify(kit.perf.cur),
     '== 系統資訊 ==', infoText(getInfo()), '== 麥克風 ==', MIC.join('\n') || '（沒測）',
     '== 分割畫面 ==', SPLIT.slice().reverse().join('\n') || '（沒測）', '== 引導測試結論 ==', verdict() || '（沒測）', '== 引導測試（實體動作 → 代碼）==', guideText() || '（沒測）', '== 按鍵對照（自動整理）==', sumText() || '（沒測）', '== 按鍵（舊→新）==', KEYS.slice().reverse().join('\n') || '（沒測）'].join('\n\n'));
 }
@@ -264,8 +272,9 @@ kit.page({
     el.innerHTML = strip('tb_crop') + `<div class="card"><b>畫面會被切掉多少？</b>
       <p>按下面的按鈕，畫面會鋪滿 1～1000 號格子（50 欄 × 20 列）。四邊顏色：<b style="color:#f55">上紅</b>、<b style="color:#5d5">下綠</b>、<b style="color:#69f">左藍</b>、<b style="color:#ee4">右黃</b>。</p>
       <p>格子畫面裡：按「確認」切換<b>全螢幕／一般</b>，按其他任何鍵（或轉旋鈕以外的動作、返回）離開。</p>
-      <p class="mut">請回報：四邊最外圈看得到的號碼（例如左上角第一格是不是 1、右下角是不是 1000），兩種模式各拍一張。</p>
-      <div class="row tb-big"><button class="btn pri" data-act="tb_crop_open">▶ 開始裁切測試</button></div></div>`;
+      <p class="mut">看完回來按下面的答案；有被切掉的話，最好再拍一張照片。</p>
+      <div class="row tb-big"><button class="btn pri" data-act="tb_crop_open">▶ 開始裁切測試</button></div>
+      ${ask('裁切・一般模式', '一般模式：四邊（1、50、951、1000）都看得到？', ['都看得到', '有被切掉'])}${ask('裁切・全螢幕', '全螢幕：四邊都看得到？', ['都看得到', '有被切掉', '沒差別'])}</div>`;
   },
 });
 function cropHtml() {
@@ -488,6 +497,7 @@ kit.page({
   render(el) {
     el.innerHTML = strip('tb_mic') + `<div class="row tb-big"><button class="btn pri" data-act="tb_mic_all">▶ 一鍵測試（音量 → 語音）</button><button class="btn" data-act="tb_level">🔊 只測音量</button><button class="btn" data-act="tb_speech">🎤 只測語音</button><button class="btn" data-act="tb_speech_ui">Google 介面</button></div>
       <div class="card"><div id="tmSt" class="tb-st">按「一鍵測試」：先收音 4 秒看音量，接著自動開始語音辨識。</div><div id="tmRes" class="tb-res"></div></div>
+      <div class="card">${ask('麥克風・辨識', '語音辨識認得對嗎？', ['對', '部分對', '錯', '沒反應'])}${ask('麥克風・音量', '音量條有跟著說話動？', ['有', '很小', '沒有'])}</div>
       <pre id="tmHist" class="tb-log small">${esc(MIC.slice(0, 8).join('\n'))}</pre>`;
   },
 });
@@ -508,10 +518,16 @@ window.onSplit = s => {
 kit.page({
   id: 'tb_split', title: '⑤ 分割畫面', icon: '⑤',
   render(el) {
-    el.innerHTML = strip('tb_split') + `<div class="row tb-big"><button class="btn pri" data-act="tb_split_pair" data-arg="youtube|maps|bounds">左 YouTube｜右 地圖</button><button class="btn" data-act="tb_split_pair" data-arg="maps|youtube|bounds">左 地圖｜右 YouTube</button><button class="btn" data-act="tb_split_pair" data-arg="youtube|maps|am">方法二：am 指令</button><button class="btn" data-act="tb_embed">方法三：App 內嵌網頁版</button><button class="btn" data-act="tb_split_adj">相鄰分割（實驗）</button></div>
-      <div class="row"><button class="btn" data-act="tb_open" data-arg="youtube">只開 YouTube</button><button class="btn" data-act="tb_open" data-arg="maps">只開 Google 地圖</button></div>
-      <div class="card"><p class="small">測之前先把 YouTube 和地圖從「最近使用」清掉，已經開著的視窗通常不會被搬動。第一個方法沒並排，再試「方法二」。<br>請回報：有沒有左右並排、各佔多大、旋鈕能不能在兩邊切換。結果也會記到 📜 LOG。</p>
-      <pre id="tsLog" class="tb-log small">${esc(SPLIT.slice(0, 8).join('\n'))}</pre></div>`;
+    const row = (btns, k, opts) => `<div class="tb-m"><div class="row">${btns}</div>${ask(k, '結果：', opts)}</div>`;
+    const b = (arg, t, pri) => `<button class="btn ${pri ? 'pri' : ''}" data-act="tb_split_pair" data-arg="${arg}">${t}</button>`;
+    el.innerHTML = strip('tb_split') + `<p class="small mut">先把 YouTube 和地圖從「最近使用」清掉（已開著的視窗通常不會被搬動）。每個方法試完，回來按結果。</p>
+      <div class="tb-cols">
+      ${row(b('youtube|maps|bounds', '① 左 YouTube｜右 地圖', 1) + b('maps|youtube|bounds', '反過來'), '分割・方法一', ['並排了', '只開一個全螢幕', '打不開'])}
+      ${row(b('youtube|maps|am', '② am 指令'), '分割・方法二', ['並排了', '只開一個全螢幕', '打不開'])}
+      ${row('<button class="btn" data-act="tb_embed">③ App 內嵌網頁版</button>', '分割・方法三', ['順', '有點卡', '不能播'])}
+      ${row('<button class="btn" data-act="tb_split_adj">④ 相鄰分割（實驗）</button>', '分割・相鄰', ['並排了', '沒反應'])}
+      <div class="tb-m">${ask('分割・旋鈕', '並排時旋鈕能在兩邊切換？', ['可以', '只能動一邊', '沒試'])}<div class="row"><button class="btn sm" data-act="tb_open" data-arg="youtube">只開 YouTube</button><button class="btn sm" data-act="tb_open" data-arg="maps">只開地圖</button></div></div>
+      </div><pre id="tsLog" class="tb-log small">${esc(SPLIT.slice(0, 8).join('\n'))}</pre>`;
   },
 });
 kit.act('tb_split_pair', a => { if (!N) return preview(); const [l, r, how] = a.split('|'); call('splitPair', l, r, how); });
