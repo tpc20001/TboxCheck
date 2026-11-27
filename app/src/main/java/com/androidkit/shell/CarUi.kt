@@ -73,7 +73,7 @@ object CarUi {
         lr.addView(b, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (barDp.coerceIn(30, 120) * d).toInt()))
         y.setOnFocusChangeListener { _, f -> yb.setBackgroundColor(if (f) ON else OFF); state() }
         m.setOnFocusChangeListener { _, f -> mb.setBackgroundColor(if (f) ON else OFF); state() }
-        a.addContentView(lr, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        a.stage.addView(lr, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         root = lr; row = rw; yt = y; map = m; bar = b; ytBox = yb; mapBox = mb
         ratioMode = false
         b.requestFocus()

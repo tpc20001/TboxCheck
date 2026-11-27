@@ -26,6 +26,8 @@ window.APP = {
     // 下方左邊顯示盒子目前最高溫（每 5 秒；有 CPU／GPU 感測器就只看它們，射頻那類本來就比較燙），太熱一眼就看得到
     const temp = () => { const all = jcall('tboxTemps') || [], e = $('#fState'), cpu = all.filter(x => /cpu|gpu|soc/i.test(x.name)), t = cpu.length ? cpu : all; if (!e || !t.length) return; const m = t.reduce((a, b) => (b.c > a.c ? b : a)); e.textContent = `🌡 ${cpu.length ? 'CPU ' : ''}最高 ${m.c.toFixed(0)}°C（${m.name}）`; e.style.color = m.c >= 70 ? 'var(--warn)' : ''; };
     temp(); setInterval(kit.safe(temp, '溫度'), 5000);
+    // 車機／平板：外殼記得的才是準的（它開機就先排好版）
+    const dm = call('deviceMode'); if (dm && dm !== kit.cfg.get('dev_mode')) kit.cfg.set('dev_mode', dm, true);
     // 一打開就是 🚗 車用畫面（設定可關）；熱更新後畫面重載也會再打開
     if (kit.cfg.get('car_boot') && kit.has('carOpen') && !call('carActive')) setTimeout(carOpen, 800);
   },
@@ -611,7 +613,14 @@ kit.act('tb_split_adj', () => { if (!N) return preview(); splitQ = '分割・相
 // 🚗 車用畫面：左 YouTube、右 Google 地圖、下面功能列（外殼 CarUi.kt 排版；功能列的網頁在這裡做，可以熱更新）
 // =====================================================================
 Object.assign(kit.DEFAULTS, { car_boot: true, car_ratio: 50, car_yt: 'https://m.youtube.com/', car_map: 'https://www.google.com/maps' });
+Object.assign(kit.DEFAULTS, { dev_mode: 'car' });
+kit.SETTINGS.unshift({ sec: '裝置', k: 'dev_mode', label: '這台是', type: 'select', opts: [['car', '🚗 車機'], ['tablet', '📱 平板（中間模擬車機）']], help: '平板：螢幕正中間開一個跟車機一樣的 1280×480 畫面，其他地方全黑，在家就能測' });
+kit.onCfg('dev_mode', v => {
+  call('setDeviceMode', v);
+  setTimeout(() => { kit.cfg.set('zoom', Math.max(100, Math.min(160, Math.round(innerWidth / 1000 * 10) * 10)), true); kit.fit(); }, 600);   // 畫面大小變了，介面大小重算
+});
 kit.SETTINGS.unshift({ sec: '🚗 車用畫面', k: 'car_boot', label: '打開 App 就直接進車用畫面', type: 'bool', help: '關掉＝先停在體檢首頁' });
+kit.SETTINGS.unshift(...kit.SETTINGS.splice(kit.SETTINGS.findIndex(r => r.k === 'dev_mode'), 1));   // 「裝置」放設定最上面
 const CAR_BAR = () => `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 html,body{margin:0;height:100%;background:#16181d;color:#e8eaed;font:600 22px system-ui,'Noto Sans TC',sans-serif;overflow:hidden}
 body{display:flex;align-items:center;gap:8px;padding:0 10px;box-sizing:border-box}

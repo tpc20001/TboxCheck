@@ -213,6 +213,9 @@ class Bridge {
     @JavascriptInterface fun carOpen(bar: String, ratio: Int, ytUrl: String, mapUrl: String, barDp: Int) { onAct { CarUi.open(it, bar, ratio, ytUrl, mapUrl, barDp) } }
     @JavascriptInterface fun carClose() { onAct { CarUi.close(it, false) } }
     @JavascriptInterface fun carActive(): Boolean = CarUi.active
+    /** 車機／平板：mode＝car 或 tablet（平板＝螢幕中間模擬車機 1280×480，其他全黑） */
+    @JavascriptInterface fun setDeviceMode(mode: String) { onAct { it.setDeviceMode(mode) } }
+    @JavascriptInterface fun deviceMode(): String = Host.act?.deviceMode() ?: (App.prefs().getString("device_mode", "car") ?: "car")
     /** 開 App：alias＝youtube／maps／套件名稱；mode＝full／left／right／adjacent／am → 結果回 onSplit */
     @JavascriptInterface fun launchApp(alias: String, mode: String) = Tbox.launch(alias, mode)
     /** how＝bounds 或 am */

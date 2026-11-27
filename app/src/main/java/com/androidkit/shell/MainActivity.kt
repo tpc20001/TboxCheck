@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -30,6 +31,10 @@ import kotlin.math.roundToInt
  * 只負責：把 Host 的 WebView 掛上來、選檔案、權限、分享進來的更新包、返回鍵。
  * 真正的畫面和邏輯都在 www（熱更新的那一包）。
  */
+private const val CAR_W = 1280f       // 車機實測：1280×480、120 dpi（density 0.75）
+private const val CAR_H = 480f
+private const val CAR_DENSITY = 0.75f
+
 class MainActivity : AppCompatActivity() {
     private val pickZipL = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri == null) Host.js("onUpdInfo", "{\"ok\":false,\"cancel\":true}") else takeZip(uri, "file")
@@ -44,9 +49,12 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         bars("#16181d", false)
-        val root = FrameLayout(this); root.setBackgroundColor(Color.parseColor("#16181d"))
+        val root = FrameLayout(this); root.setBackgroundColor(Color.BLACK)
         setContentView(root)
-        Host.attach(this, root)
+        stage = FrameLayout(this); stage.setBackgroundColor(Color.parseColor("#16181d"))
+        root.addView(stage, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        applyStage()
+        Host.attach(this, stage)
         incoming(intent)
     }
 
@@ -114,6 +122,40 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {}
     }
 
+    // ---------- 車機／平板：平板模式在螢幕正中間模擬車機（1280×480、120 dpi），其他地方全黑
+    /** 所有畫面（體檢 App、車用畫面、內嵌網頁）都放在這裡面 */
+    lateinit var stage: FrameLayout
+    /** 沒選過：螢幕比車機大很多（例如平板 3000×1900）就當平板 */
+    fun deviceMode(): String {
+        val m = App.prefs().getString("device_mode", "") ?: ""
+        if (m.isNotEmpty()) return m
+        val dm = resources.displayMetrics
+        return if (maxOf(dm.widthPixels, dm.heightPixels) >= 1800) "tablet" else "car"
+    }
+    fun applyStage() {
+        val tablet = deviceMode() == "tablet"
+        val dm = resources.displayMetrics
+        if (tablet && dm.density > 0f) {
+            // 先照車機的 dp 大小排版（網頁看到的寬高跟車機一樣），再整個縮成 1280×480 實際像素
+            val k = CAR_DENSITY / dm.density
+            val w = (CAR_W / k).roundToInt(); val h = (CAR_H / k).roundToInt()
+            stage.layoutParams = FrameLayout.LayoutParams(w, h, Gravity.CENTER)
+            stage.pivotX = w / 2f; stage.pivotY = h / 2f
+            stage.scaleX = k; stage.scaleY = k
+        } else {
+            stage.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            stage.scaleX = 1f; stage.scaleY = 1f
+        }
+    }
+    fun setDeviceMode(mode: String) {
+        val m = if (mode == "tablet") "tablet" else "car"
+        val same = deviceMode() == m
+        App.prefs().edit().putString("device_mode", m).apply()
+        if (same) return
+        applyStage()
+        KLog.w("裝置模式：" + if (m == "tablet") "平板（中間模擬車機 1280×480）" else "車機")
+    }
+
     // ---------- ⑤ 內嵌網頁：另開一個 WebView，網址用 https://套件名稱/（YouTube 內嵌要有來源，不然會「錯誤 153」）
     private var embedView: WebView? = null
     fun embed(html: String) {
@@ -126,7 +168,7 @@ class MainActivity : AppCompatActivity() {
         w.webViewClient = WebViewClient()
         w.setBackgroundColor(Color.BLACK)
         w.loadDataWithBaseURL("https://" + packageName + "/", html, "text/html", "utf-8", null)
-        addContentView(w, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        stage.addView(w, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         embedView = w
     }
     fun closeEmbed(notify: Boolean) {
