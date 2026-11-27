@@ -186,7 +186,7 @@ function done(id) {
 function strip(cur) {
   return `<div class="tb-strip">${TESTS.map(([id, ic, n]) => `<button class="btn tb-tab ${id === cur ? 'on' : ''} ${DONE.has(id) ? 'ok' : ''}" data-go="${id}"${id === cur ? ' data-cur="1"' : ''}>${ic} ${n}</button>`).join('')}<button class="btn tb-tab danger" data-act="tb_exit">✕ 退出回原廠</button></div>`;
 }
-kit.act('tb_exit', () => { if (!N) return kit.toast('（預覽）車上會回到原廠桌面'); kit.log.w('退出回原廠'); call('goHome'); });
+kit.act('tb_exit', () => { if (!N) return kit.toast('（預覽）車上會回到原廠桌面'); if (DONE.size) report(); kit.log.w('退出回原廠（有測過就先自動存報告）'); call('goHome'); });
 kit.GROUPS[0] = ['體檢', '#20c997', TESTS.map(t => t[0])];
 
 // =====================================================================
