@@ -531,25 +531,24 @@ kit.page({
   render(el) {
     const files = jcall('logList') || [];
     const cur = sessionStorage.getItem('kit_logf') || 'app_log.txt';
-    el.innerHTML = `<div class="card"><div class="row"><select id="lgF">${(files.length ? files : [{ name: 'app_log.txt', size: 0 }]).map(f => `<option value="${esc(f.name)}" ${f.name === cur ? 'selected' : ''}>${esc(f.name)}（${fmtSize(f.size)}）</option>`).join('')}</select>
-      <input type="search" id="lgQ" placeholder="篩選" class="grow"></div>
-      <div class="row">${[['', '全部'], ['❌', '只看錯誤'], ['🔑', '按鍵'], ['⟳', '更新'], ['📡', '遠端']].map(([q, t]) => `<button class="btn sm" data-act="log_q" data-arg="${q}">${t}</button>`).join('')}</div>
-      <div class="row"><button class="btn sm" data-act="log_reload">↻ 重新整理</button><button class="btn sm pri" data-act="log_export">📦 匯出最近 7 天</button><button class="btn sm" data-act="log_clear">清空這個</button></div>
-      <p class="mut small">要問 Claude 問題時：按「匯出最近 7 天」→ 傳給 Claude。</p><pre id="lgT" class="logt"></pre></div>`;
-    $('#lgF', el).onchange = e => { sessionStorage.setItem('kit_logf', e.target.value); showLog(); };
+    el.innerHTML = `<div class="card"><div class="row">${(files.length ? files : [{ name: 'app_log.txt', size: 0 }]).map(f => `<button class="chip ${f.name === cur ? 'on' : ''}" data-act="log_f" data-arg="${esc(f.name)}">${esc(f.name.replace('.txt', ''))}（${fmtSize(f.size)}）</button>`).join('')}<input type="search" id="lgQ" placeholder="篩選" class="grow"></div>
+      <div class="row">${[['', '全部'], ['❌', '只看錯誤'], ['🔑', '按鍵'], ['⟳', '更新'], ['📡', '遠端']].map(([q, t]) => `<button class="btn sm" data-act="log_q" data-arg="${q}">${t}</button>`).join('')}<span class="grow"></span><button class="btn sm" data-act="log_reload">↻</button><button class="btn sm pri" data-act="log_export">📦 匯出最近 7 天（問 Claude 用）</button><button class="btn sm" data-act="log_clear">清空這個</button></div>
+      <pre id="lgT" class="logt"></pre></div>`;
     $('#lgQ', el).oninput = showLog; showLog();
   },
 });
 function showLog() {
-  const f = $('#lgF') ? $('#lgF').value : 'app_log.txt', q = ($('#lgQ') || {}).value || '';
+  const f = logF(), q = ($('#lgQ') || {}).value || '';
   let t = call('logTail', f, 300000); if (t == null) t = '（預覽）盒子上才有 LOG';
   let lines = t.split('\n'); if (q) lines = lines.filter(l => l.toLowerCase().includes(q.toLowerCase()));
   const o = $('#lgT'); if (o) o.textContent = lines.slice(-1500).reverse().join('\n') || '（空的）';
 }
 kit.act('log_reload', () => kit.redraw());
+const logF = () => sessionStorage.getItem('kit_logf') || 'app_log.txt';
+kit.act('log_f', (f, b) => { sessionStorage.setItem('kit_logf', f); $$('#page .chip').forEach(c => c.classList.toggle('on', c === b)); showLog(); });
 kit.act('log_q', q => { $('#lgQ').value = q; showLog(); });   // 車上沒鍵盤：用按的篩選
 kit.act('log_export', () => { if (!N) return kit.toast('（預覽）盒子上才能匯出'); call('logExport', 7); });
-kit.act('log_clear', async () => { const f = $('#lgF').value; if (await kit.ask('清空 ' + f + '？', '只清這一個檔。', '清空', true)) { call('logClear', f); log.w('清空 LOG：' + f); kit.redraw(); } });
+kit.act('log_clear', async () => { const f = logF(); if (await kit.ask('清空 ' + f + '？', '只清這一個檔。', '清空', true)) { call('logClear', f); log.w('清空 LOG：' + f); kit.redraw(); } });
 
 // =====================================================================
 // 📖 使用說明：kit.HELP.push(['標題', 'HTML'])（app.js 放自己的說明在最前面）
