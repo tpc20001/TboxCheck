@@ -186,6 +186,8 @@ else:
                 if start and pg.evaluate('document.activeElement.textContent') == start and len(seen) > 3: ok(f'旋鈕轉一圈 {len(seen) + 1} 格回到原點')
                 else: bad('旋鈕轉不回原點（焦點順序壞了）')
                 pg.evaluate('kit.go("tb_crop")'); pg.wait_for_timeout(120)
+                pg.keyboard.press('ArrowDown'); pg.wait_for_timeout(50)   # 上下左右要能從分頁走到「開始」按鈕
+                if pg.evaluate("document.activeElement.dataset.act") != 'tb_crop_open': bad('方向鍵往下沒有走到「開始裁切測試」：' + str(pg.evaluate('document.activeElement.textContent')))
                 pg.evaluate("document.querySelector('[data-act=tb_crop_open]').click()"); pg.wait_for_timeout(100)
                 opened = pg.evaluate('!!document.getElementById("tbCrop")')
                 pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(100)

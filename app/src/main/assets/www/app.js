@@ -69,15 +69,15 @@ function spatial(dir) {
   // 很高的區塊（例如很長的清單）：先在裡面捲，捲到底才跳到下一個
   if (dir === 'Down' && a.height > vh * 0.5 && a.bottom > vh - 50) { document.scrollingElement.scrollBy(0, vh * 0.5); return; }
   if (dir === 'Up' && a.height > vh * 0.5 && a.top < 60) { document.scrollingElement.scrollBy(0, -vh * 0.5); return; }
-  const ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2;
   let best = null, bs = Infinity;
   for (const el of list) {
     if (el === cur) continue;
-    const r = el.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
-    const main = dir === 'Right' ? x - ax : dir === 'Left' ? ax - x : dir === 'Down' ? y - ay : ay - y;
-    const cross = dir === 'Right' || dir === 'Left' ? Math.abs(y - ay) : Math.abs(x - ax);
-    if (main <= 4) continue;
-    const s = main + cross * 2.5;
+    const r = el.getBoundingClientRect(), h = dir === 'Right' || dir === 'Left';
+    // 主方向：邊到邊的距離；側向：兩個區間的距離（有重疊就是 0），才不會被很高的卡片中心點騙
+    let main = dir === 'Right' ? r.left - a.right : dir === 'Left' ? a.left - r.right : dir === 'Down' ? r.top - a.bottom : a.top - r.bottom;
+    const cross = h ? Math.max(0, r.top - a.bottom, a.top - r.bottom) : Math.max(0, r.left - a.right, a.left - r.right);
+    if (main < -4) continue; if (main < 0) main = 0;
+    const s = 13 * main * main + cross * cross;   // 跟 Android 的焦點規則一樣：主方向近的優先
     if (s < bs) { bs = s; best = el; }
   }
   if (best) focusEl(best);
