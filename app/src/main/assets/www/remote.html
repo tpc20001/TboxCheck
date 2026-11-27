@@ -23,12 +23,9 @@ main{max-width:980px;margin:0 auto;padding:12px}
 .mut{color:var(--mut)}.small{font-size:12.5px}.grow{flex:1}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
 .stat b{display:block;font-size:22px}
-table{width:100%;border-collapse:collapse}td,th{padding:7px 6px;border-top:1px solid var(--line);text-align:left;font-size:14px;vertical-align:middle}
-th{color:var(--mut);font-weight:500;border-top:0}
-.p{height:6px;border-radius:9px;background:var(--surf2);overflow:hidden;min-width:80px}.p i{display:block;height:100%;background:var(--acc)}
-.tag{font-size:12px;padding:1px 8px;border-radius:9px;background:var(--surf2);color:var(--mut)}.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn)}
 input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
 pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:65vh;overflow:auto;font-size:12.5px}
+main{max-width:1400px}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:10px}.cols .card{margin:0}
 #login{max-width:320px;margin:15vh auto;text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:99px}
 </style>
@@ -48,8 +45,6 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px so
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmtSize = b => { b = +b || 0; const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (b >= 1024 && i < 4) { b /= 1024; i++; } return (i ? b.toFixed(1) : b) + ' ' + u[i]; };
-const fmtTime = t => t ? new Date(t).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
 let toastT = 0; const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3000); };
 async function api(path, body) {
   const r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) });
@@ -88,16 +83,15 @@ R.home = async again => {
   if (!again) $('#hb').innerHTML = (h.buttons || []).map(b => `<button class="btn pri" data-home="${esc(b.act)}">${esc(b.label)}</button>`).join('');
 };
 document.addEventListener('click', async e => {
-  const h = e.target.closest('[data-home]'); if (h) { const r = await api('home_act', { act: h.dataset.home }); if (r.msg) toast(r.msg); render(true); return; }
+  const h = e.target.closest('[data-home]'); if (h) { const r = await api('home_act', { act: h.dataset.home }); if (r.msg) toast(r.msg); render(true); }
 });
-// Tbox 體檢：系統資訊＋最近的按鍵（最新在上）
+// Tbox 體檢：每個區塊一張卡（系統資訊只畫一次，其他每 2 秒更新）
+const TB = [['g', '🧭 引導測試', r => [r.verdict, r.guide, r.ans].filter(Boolean).join('\n\n')], ['m', '麥克風', r => (r.mic || []).join('\n')],
+  ['k', '最近的按鍵（最新在上）', r => (r.keys || []).join('\n')], ['s', '分割畫面', r => (r.split || []).join('\n')], ['i', '系統資訊', r => r.info]];
 R.tbox = async again => {
   const r = await api('tbox');
-  if (!again) $('#main').innerHTML = `<div class="card"><b>🧭 引導測試</b><pre id="tbG" class="small" style="white-space:pre-wrap"></pre></div><div class="card"><b>麥克風</b><pre id="tbM" class="small" style="white-space:pre-wrap"></pre></div><div class="card"><b>最近的按鍵（最新在上）</b><pre id="tbK" class="small" style="white-space:pre-wrap"></pre></div><div class="card"><b>分割畫面</b><pre id="tbS" class="small" style="white-space:pre-wrap"></pre></div><div class="card"><b>系統資訊</b><pre id="tbI" class="small" style="white-space:pre-wrap"></pre></div>`;
-  $('#tbK').textContent = (r.keys || []).join('\n') || '（還沒有）';
-  $('#tbG').textContent = [r.verdict, r.guide, r.ans].filter(Boolean).join('\n\n') || '（還沒做）'; $('#tbM').textContent = (r.mic || []).join('\n') || '（還沒有）';
-  $('#tbS').textContent = (r.split || []).join('\n') || '（還沒有）';
-  if (!again) $('#tbI').textContent = r.info || '';
+  if (!again) $('#main').innerHTML = '<div class="cols">' + TB.map(([k, t]) => `<div class="card"><b>${t}</b><pre id="tb${k}" class="small"></pre></div>`).join('') + '</div>';
+  TB.forEach(([k, , f]) => { if (!again || k !== 'i') $('#tb' + k).textContent = f(r) || '（還沒有）'; });
 };
 R.log = async again => {
   if (again) return;
