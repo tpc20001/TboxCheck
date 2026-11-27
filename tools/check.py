@@ -234,7 +234,7 @@ else:
                 r = pg.evaluate('window.__mock.remote.t1')
                 if r and r.get('ok'): ok('遠端 API 有回應')
                 else: bad('遠端 API 沒回應')
-                pg.evaluate('__kitRemote(JSON.stringify({id:"t2",path:"report",body:""}))'); pg.wait_for_timeout(300)
+                pg.evaluate('__kitRemote(JSON.stringify({id:"t2",path:"tbox",body:""}))'); pg.wait_for_timeout(300)
                 r = pg.evaluate('window.__mock.remote.t2') or {}
                 if '== 總覽 ==' in (r.get('text') or ''): ok('遠端網頁拿得到完整報告')
                 else: bad('遠端網頁拿不到報告')

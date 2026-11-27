@@ -25,7 +25,6 @@ main{max-width:980px;margin:0 auto;padding:12px}
 .stat b{display:block;font-size:22px}
 input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
 pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:65vh;overflow:auto;font-size:12.5px}
-main{max-width:1400px}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:10px}.cols .card{margin:0}
 #login{max-width:320px;margin:15vh auto;text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:99px}
 </style>
@@ -85,14 +84,14 @@ R.home = async again => {
 document.addEventListener('click', async e => {
   const h = e.target.closest('[data-home]'); if (h) { const r = await api('home_act', { act: h.dataset.home }); if (r.msg) toast(r.msg); render(true); }
 });
-// Tbox 體檢：每個區塊一張卡（系統資訊只畫一次，其他每 2 秒更新）
-const TB = [['g', '🧭 引導測試', r => [r.verdict, r.guide, r.ans].filter(Boolean).join('\n\n')], ['m', '麥克風', r => (r.mic || []).join('\n')],
-  ['k', '最近的按鍵（最新在上）', r => (r.keys || []).join('\n')], ['s', '分割畫面', r => (r.split || []).join('\n')], ['i', '系統資訊', r => r.info]];
+// Tbox 體檢：整份報告（每 2 秒更新），可以直接下載
 R.tbox = async again => {
   const r = await api('tbox');
-  if (!again) $('#main').innerHTML = '<div class="row"><button class="btn pri" id="dlr">⬇ 下載完整報告</button><span class="mut small">（存到這台電腦／手機，直接傳給 Claude）</span></div><div class="cols">' + TB.map(([k, t]) => `<div class="card"><b>${t}</b><pre id="tb${k}" class="small"></pre></div>`).join('') + '</div>';
-  if (!again) $('#dlr').onclick = async () => { const d = await api('report'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d.text], { type: 'text/plain' })); a.download = d.name; a.click(); };
-  TB.forEach(([k, , f]) => { if (!again || k !== 'i') $('#tb' + k).textContent = f(r) || '（還沒有）'; });
+  if (!again) {
+    $('#main').innerHTML = '<div class="row"><button class="btn pri" id="dlr">⬇ 下載完整報告</button><span class="mut small">（存到這台電腦／手機，直接傳給 Claude）</span></div><pre id="tbr" class="card" style="max-height:none"></pre>';
+    $('#dlr').onclick = async () => { const d = await api('tbox'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d.text], { type: 'text/plain' })); a.download = d.name; a.click(); };
+  }
+  if (!getSelection().toString()) $('#tbr').textContent = r.text;   // 正在選文字時先不更新
 };
 R.log = async again => {
   if (again) return;

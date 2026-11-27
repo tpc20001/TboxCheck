@@ -557,6 +557,5 @@ kit.act('tb_split_adj', () => { if (!N) return preview(); splitQ = '分割・相
 kit.HELP.unshift(['Tbox 體檢', '五項測試照首頁的順序做；測完按首頁「📦 存成一份報告」，檔案在「下載/Tbox 體檢」，傳給 Claude。']);
 kit.remote.home = async () => ({ cards: [{ title: '已測', value: `${DONE.size}／5`, sub: '頁' }, { title: '按鍵紀錄', value: String(KEYS.length), sub: '筆' }], buttons: [{ label: '📦 存成一份報告', act: 'report' }] });
 kit.remote.homeAct = async () => report() || '存檔失敗';
-kit.remote.api('tbox', async () => ({ ok: true, info: infoText(getInfo()), verdict: verdict(), ans: ansText(), keys: KEYS.slice(0, 60), split: SPLIT.slice(0, 10), guide: G ? `進行中：第 ${G.i + 1} 步 ${STEPS[G.i]}` : guideText(), mic: MIC.slice(0, 10) }));
-kit.remote.api('report', async () => ({ ok: true, name: `report_${stamp()}.txt`, text: reportText() }));   // 遠端網頁直接下載報告
+kit.remote.api('tbox', async () => ({ ok: true, name: `report_${stamp()}.txt`, text: (G ? `🧭 引導測試進行中：第 ${G.i + 1} 步 ${STEPS[G.i]}\n\n` : '') + reportText() }));   // 遠端網頁看／下載報告
 })();
