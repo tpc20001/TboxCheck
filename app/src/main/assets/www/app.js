@@ -346,7 +346,7 @@ function drawKeys() {
 window.onKeyRaw = s => {
   try {
     const o = JSON.parse(s), line = keyLine(o);
-    guideHit(o); keep();
+    guideHit(o); keep(); if (!/MOVE|HOVER|up/.test(o.action)) txt('tkLast', '最後：' + evName(o));   // 大字顯示，車上一眼看得到
     KEYS.unshift(line); if (KEYS.length > 1000) KEYS.pop();
     kit.log.w('🔑 ' + line);
     drawKeys();
@@ -356,7 +356,7 @@ kit.page({
   id: 'tb_keys', title: '按鍵測試', icon: '③',
   render(el) {
     el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_guide">🧭 引導測試（自動對照）</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><span id="tkCount" class="mut small"></span></div>
-      <div id="tkGuide"></div>
+      <div id="tkLast" class="tb-res"></div><div id="tkGuide"></div>
       <p class="small mut">推薦 🧭 引導測試：照畫面一步一步做（約 1–2 分鐘，中間按鍵不會動到畫面），做完自動變成「實體動作 → 代碼」對照表，報告裡也有。</p>
       <pre id="tkLog" class="tb-log"></pre>`;
     drawKeys(); drawGuide();
