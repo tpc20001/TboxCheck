@@ -1,6 +1,5 @@
 package com.androidkit.shell
 
-import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
@@ -10,7 +9,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
-import android.os.PowerManager
 import android.os.Process
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -45,13 +43,11 @@ class Bridge {
     @JavascriptInterface fun ready(ver: String) = Host.ready(ver)
     @JavascriptInterface fun takeNotice(): String = Host.takeNotice()
     @JavascriptInterface fun env(): String {
-        val pm = c.getSystemService(Context.POWER_SERVICE) as PowerManager
         return jo("sdk" to Build.VERSION.SDK_INT, "android" to Build.VERSION.RELEASE, "model" to (Build.MANUFACTURER + " " + Build.MODEL),
             "pkg" to c.packageName, "shell" to BuildConfig.VERSION_CODE,
-            "batteryFree" to pm.isIgnoringBatteryOptimizations(c.packageName),
             "canInstall" to c.packageManager.canRequestPackageInstalls(),
             "notify" to (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED),
-            "usage" to Sys.hasUsage(c), "multiWindow" to (Host.act?.isInMultiWindowMode == true))
+            "multiWindow" to (Host.act?.isInMultiWindowMode == true))
     }
 
     // ---------- LOG
@@ -105,7 +101,6 @@ class Bridge {
     @JavascriptInterface fun perf(): String = Sys.perf(c)
     @JavascriptInterface fun net(): String = Sys.net(c)
     @JavascriptInterface fun ips(): String = Sys.ips()
-    @JavascriptInterface fun fgApp(): String = Sys.fgApp(c)
     @JavascriptInterface fun apps(): String = Sys.apps(c)
     @JavascriptInterface fun crashInfo(): String = Crash.info()
     @JavascriptInterface fun crashClearPause() = Crash.clearPause()
@@ -135,12 +130,6 @@ class Bridge {
 
     // ---------- 權限
     @JavascriptInterface fun askNotify() { onAct { it.askNotify() } }
-    @SuppressLint("BatteryLife")
-    @JavascriptInterface fun askBatteryFree() {
-        try { start(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + c.packageName))) }
-        catch (_: Exception) { start(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
-    }
-    @JavascriptInterface fun askUsage() { start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
     @JavascriptInterface fun askInstall() { start(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + c.packageName))) }
     @JavascriptInterface fun appSettings() { start(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.packageName))) }
 

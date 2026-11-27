@@ -424,7 +424,6 @@ function drawPerm(box) {
     <button class="btn sm" data-act="app_settings">打開這個 App 的系統設定</button>`;
 }
 kit.act('ask_notify', () => call('askNotify'));
-kit.act('ask_battery', () => call('askBatteryFree'));
 kit.act('ask_install', () => call('askInstall'));
 kit.act('app_settings', () => call('appSettings'));
 window.onResume = () => { if (nav.cur === 'set') kit.redraw(); };

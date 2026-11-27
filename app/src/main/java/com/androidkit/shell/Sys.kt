@@ -1,9 +1,6 @@
 package com.androidkit.shell
 
 import android.app.ActivityManager
-import android.app.AppOpsManager
-import android.app.usage.UsageEvents
-import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -13,7 +10,6 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Debug
 import android.os.PowerManager
-import android.os.Process
 import android.os.StatFs
 import android.os.SystemClock
 import org.json.JSONArray
@@ -101,27 +97,7 @@ object Sys {
         return a.toString()
     }
 
-    // ---------- 🧪 讓路名單：現在前景是哪個 App（要使用者在系統設定允許「使用情形存取」）
-    fun hasUsage(c: Context): Boolean = try {
-        val ops = c.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        val m = if (Build.VERSION.SDK_INT >= 29) ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.packageName)
-        else ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.packageName)
-        m == AppOpsManager.MODE_ALLOWED
-    } catch (_: Exception) { false }
-
-    fun fgApp(c: Context): String {
-        if (!hasUsage(c)) return ""
-        return try {
-            val um = c.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-            val now = System.currentTimeMillis()
-            val ev = um.queryEvents(now - 6 * 3600_000L, now); val e = UsageEvents.Event()
-            var pkg = ""
-            while (ev.hasNextEvent()) { ev.getNextEvent(e); if (e.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) pkg = e.packageName ?: pkg }
-            pkg
-        } catch (_: Exception) { "" }
-    }
-
-    /** 手機上裝了哪些 App（讓路名單用） */
+    /** 盒子上裝了哪些 App */
     fun apps(c: Context): String {
         val a = JSONArray()
         try {
