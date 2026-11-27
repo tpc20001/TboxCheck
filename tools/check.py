@@ -66,6 +66,15 @@ for f in js_files:
 missing = sorted(used - native)
 if missing: bad('Bridge.kt 沒有這些功能（要加到外殼，外殼版本也要加一）：' + ', '.join(missing))
 else: ok(f'畫面用到 {len(used)} 個，外殼都有（外殼共 {len(native)} 個）')
+# 反過來：外殼有、畫面沒在用（遠端網頁、外殼自己叫的除外）→ 可以拿掉，外殼少一點
+js_all = ''.join(read(os.path.join(WWW, f)) for f in js_files) + read(os.path.join(WWW, 'index.html'))
+idle = sorted(x for x in native - used if f"'{x}'" not in js_all and x not in ('remoteReply',))
+if idle: warn('外殼有、畫面沒用到：' + ', '.join(idle))
+# 樣式表裡的 class 都要有人用（沒用的就刪）
+css = re.sub(r'/\*.*?\*/', '', read(os.path.join(WWW, 'style.css')), flags=re.S)
+dead = sorted(c for c in set(re.findall(r'\.([a-zA-Z][\w-]*)', css)) if not re.search(r'(?<![\w-])' + re.escape(c) + r'(?![\w-])', js_all))
+if dead: warn('style.css 有、畫面沒用到的 class：' + ', '.join(dead))
+else: ok('樣式表的 class 都有用到')
 
 def kt_code(src):
     """拿掉 Kotlin 的註解、字串（字串裡的 ${…} 也算字串），只留程式碼來數括號"""
