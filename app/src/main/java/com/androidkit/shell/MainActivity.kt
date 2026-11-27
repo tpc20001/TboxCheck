@@ -53,7 +53,9 @@ class MainActivity : AppCompatActivity() {
         setContentView(root)
         stage = FrameLayout(this); stage.setBackgroundColor(Color.parseColor("#16181d"))
         root.addView(stage, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        stageRoot = root
         applyStage()
+        root.post { applyStage() }   // 量到可用的畫面大小後再排一次（扣掉系統列）
         Host.attach(this, stage)
         incoming(intent)
     }
@@ -125,6 +127,7 @@ class MainActivity : AppCompatActivity() {
     // ---------- 車機／平板：平板模式在螢幕正中間模擬車機（1280×480、120 dpi），其他地方全黑
     /** 所有畫面（體檢 App、車用畫面、內嵌網頁）都放在這裡面 */
     lateinit var stage: FrameLayout
+    private var stageRoot: FrameLayout? = null
     /** 沒選過：螢幕比車機大很多（例如平板 3000×1900）就當平板 */
     fun deviceMode(): String {
         val m = App.prefs().getString("device_mode", "") ?: ""
@@ -136,9 +139,11 @@ class MainActivity : AppCompatActivity() {
         val tablet = deviceMode() == "tablet"
         val dm = resources.displayMetrics
         if (tablet && dm.density > 0f) {
-            // 先照車機的 dp 大小排版（網頁看到的寬高跟車機一樣），再整個縮成 1280×480 實際像素
-            val k = CAR_DENSITY / dm.density
-            val w = (CAR_W / k).roundToInt(); val h = (CAR_H / k).roundToInt()
+            // 先照車機的 dp 大小排版（網頁看到的寬高跟車機一樣），再等比放大到填滿平板（保持 1280:480，旁邊黑邊）
+            val w = (CAR_W / CAR_DENSITY * dm.density).roundToInt(); val h = (CAR_H / CAR_DENSITY * dm.density).roundToInt()
+            val pw = stageRoot?.width?.takeIf { it > 0 } ?: dm.widthPixels
+            val ph = stageRoot?.height?.takeIf { it > 0 } ?: dm.heightPixels
+            val k = minOf(pw / w.toFloat(), ph / h.toFloat())
             stage.layoutParams = FrameLayout.LayoutParams(w, h, Gravity.CENTER)
             stage.pivotX = w / 2f; stage.pivotY = h / 2f
             stage.scaleX = k; stage.scaleY = k

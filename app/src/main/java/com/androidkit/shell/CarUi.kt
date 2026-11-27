@@ -42,6 +42,8 @@ object CarUi {
         w.setDefaultFocusHighlightEnabled(focusHighlight)
         w.webViewClient = WebViewClient()       // 連結都在自己裡面開，不跳出去
         w.setBackgroundColor(Color.BLACK)
+        // 拿掉「; wv」：Google 地圖／YouTube 看到 WebView 會擋或叫你開 App
+        w.settings.userAgentString = (w.settings.userAgentString ?: "").replace("; wv", "")
         return w
     }
 
