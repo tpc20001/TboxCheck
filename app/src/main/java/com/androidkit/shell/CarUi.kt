@@ -65,7 +65,7 @@ object CarUi {
         val rw = LinearLayout(a); rw.orientation = LinearLayout.HORIZONTAL
         val y = web(a, false); val m = web(a, false); val b = web(a, false)
         y.loadUrl(ytUrl.ifBlank { "https://m.youtube.com/" })
-        m.loadUrl(mapUrl.ifBlank { "https://www.google.com/maps" })
+        m.loadUrl(mapUrl.ifBlank { "https://maps.google.com/maps?q=Taipei&z=14&output=embed" })   // 完整版地圖網站會擋 App 內網頁，用嵌入版
         b.addJavascriptInterface(BarApi(), "CAR")
         b.loadDataWithBaseURL("https://" + a.packageName + "/car/", barHtml, "text/html", "utf-8", null)
         val yb = box(a, y); val mb = box(a, m)

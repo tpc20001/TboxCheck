@@ -13,6 +13,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ViewGroup
+import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -34,6 +35,31 @@ import kotlin.math.roundToInt
 private const val CAR_W = 1280f       // 車機實測：1280×480、120 dpi（density 0.75）
 private const val CAR_H = 480f
 private const val CAR_DENSITY = 0.75f
+
+/** 虛擬旋鈕的畫面（平板模式才有）：左右是轉、中間大圓是按下、圓周上是推上下左右 */
+private const val PAD_HTML = """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><style>
+html,body{margin:0;height:100%;background:#000;color:#ddd;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+body{display:flex;align-items:center;justify-content:center;gap:5vw}
+button{font:inherit;color:#eee;background:#22262e;border:2px solid #3a3f4b;border-radius:50%;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+button:active,button.on{background:#20c997;color:#000;border-color:#20c997}
+.rot{width:min(40vh,15vw);height:min(40vh,15vw);font-size:min(14vh,5.5vw);line-height:1}
+.rot small{display:block;font-size:min(6vh,1.8vw);margin-top:.3em}
+#knob{position:relative;width:min(80vh,40vw);height:min(80vh,40vw)}
+#knob .d{position:absolute;width:30%;height:30%;font-size:min(7vh,4vw);border-radius:22%}
+#u{left:35%;top:0}#dn{left:35%;bottom:0}#l{left:0;top:35%}#r{right:0;top:35%}
+#ok{position:absolute;left:30%;top:30%;width:40%;height:40%;font-size:min(5vh,3vw);background:#2c313b;box-shadow:0 0 0 6px #111,0 0 0 9px #3a3f4b}
+#bk{width:min(60vh,22vw);height:min(22vh,8vw);font-size:min(8vh,2.6vw);border-radius:999px;white-space:nowrap}
+.col{display:flex;flex-direction:column;align-items:center;gap:4vh}.t{font-size:min(5vh,1.6vw);color:#888}
+</style></head><body>
+<div class="col"><button class="rot" data-k="ccw" data-rep="1">⟲<small>逆轉</small></button></div>
+<div id="knob"><button class="d" id="u" data-k="Up">▲</button><button class="d" id="l" data-k="Left">◀</button><button class="d" id="r" data-k="Right">▶</button><button class="d" id="dn" data-k="Down">▼</button><button id="ok" data-k="ok">按下</button></div>
+<div class="col"><button class="rot" data-k="cw" data-rep="1">⟳<small>順轉</small></button><button id="bk" data-k="back">↩ 返回</button><div class="t">虛擬旋鈕（跟 CX-60 一樣）</div></div>
+<script>
+let t=0;const stop=()=>{clearInterval(t);t=0;document.querySelectorAll('.on').forEach(b=>b.classList.remove('on'));};
+document.querySelectorAll('button').forEach(b=>{
+ b.addEventListener('pointerdown',e=>{e.preventDefault();stop();b.classList.add('on');PAD.key(b.dataset.k);if(b.dataset.rep)t=setInterval(()=>PAD.key(b.dataset.k),180);});
+ ['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,stop));});
+</script></body></html>"""
 
 class MainActivity : AppCompatActivity() {
     private val pickZipL = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -138,20 +164,57 @@ class MainActivity : AppCompatActivity() {
     fun applyStage() {
         val tablet = deviceMode() == "tablet"
         val dm = resources.displayMetrics
-        if (tablet && dm.density > 0f) {
-            // 先照車機的 dp 大小排版（網頁看到的寬高跟車機一樣），再等比放大到填滿平板（保持 1280:480，旁邊黑邊）
+        val root = stageRoot
+        if (tablet && dm.density > 0f && root != null) {
+            // 先照車機的 dp 大小排版（網頁看到的寬高跟車機一樣），再等比放大；上面放車機畫面、下面留給「虛擬旋鈕」
             val w = (CAR_W / CAR_DENSITY * dm.density).roundToInt(); val h = (CAR_H / CAR_DENSITY * dm.density).roundToInt()
-            val pw = stageRoot?.width?.takeIf { it > 0 } ?: dm.widthPixels
-            val ph = stageRoot?.height?.takeIf { it > 0 } ?: dm.heightPixels
-            val k = minOf(pw / w.toFloat(), ph / h.toFloat())
-            stage.layoutParams = FrameLayout.LayoutParams(w, h, Gravity.CENTER)
-            stage.pivotX = w / 2f; stage.pivotY = h / 2f
+            val pw = root.width.takeIf { it > 0 } ?: dm.widthPixels
+            val ph = root.height.takeIf { it > 0 } ?: dm.heightPixels
+            val k = minOf(pw / w.toFloat(), ph * 0.70f / h)
+            stage.layoutParams = FrameLayout.LayoutParams(w, h, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+            stage.pivotX = w / 2f; stage.pivotY = 0f
             stage.scaleX = k; stage.scaleY = k
+            val padH = (ph - h * k).roundToInt().coerceAtLeast(1)
+            val pad = padView ?: makePad().also { padView = it; root.addView(it) }
+            pad.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, padH, Gravity.BOTTOM)
         } else {
             stage.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
             stage.scaleX = 1f; stage.scaleY = 1f
+            padView?.let { v -> padView = null; root?.removeView(v); v.destroy() }
         }
     }
+
+    // ---------- 平板用的「虛擬旋鈕」：送出跟 CX-60 中控旋鈕一模一樣的訊號
+    //   順轉＝方向鍵右、逆轉＝方向鍵左、按下＝確定、推上下左右＝搖桿（push）、返回＝返回鍵
+    private var padView: WebView? = null
+    private fun makePad(): WebView {
+        val w = WebView(this)
+        w.settings.javaScriptEnabled = true
+        w.setBackgroundColor(Color.BLACK)
+        w.setDefaultFocusHighlightEnabled(false)
+        w.isFocusable = false; w.isFocusableInTouchMode = false     // 按它不能把焦點從車機畫面搶走
+        w.addJavascriptInterface(PadApi(), "PAD")
+        w.loadDataWithBaseURL("https://" + packageName + "/pad/", PAD_HTML, "text/html", "utf-8", null)
+        return w
+    }
+    private fun sendKey(code: Int) {
+        dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+    }
+    inner class PadApi {
+        @JavascriptInterface fun key(name: String) {
+            Host.main.post {
+                when (name) {
+                    "cw" -> sendKey(KeyEvent.KEYCODE_DPAD_RIGHT)
+                    "ccw" -> sendKey(KeyEvent.KEYCODE_DPAD_LEFT)
+                    "ok" -> sendKey(KeyEvent.KEYCODE_DPAD_CENTER)
+                    "back" -> sendKey(KeyEvent.KEYCODE_BACK)
+                    "Up", "Down", "Left", "Right" -> push(name)
+                }
+            }
+        }
+    }
+
     fun setDeviceMode(mode: String) {
         val m = if (mode == "tablet") "tablet" else "car"
         val same = deviceMode() == m
@@ -198,6 +261,9 @@ class MainActivity : AppCompatActivity() {
     /** 旋鈕／滾輪：變成畫面的「焦點往前／往後」（onRotate），不讓網頁自己捲動 */
     private var hatX = 0
     private var hatY = 0
+    /** 推旋鈕：車用畫面開著就給它，不然給體檢畫面 */
+    fun push(dir: String) { if (CarUi.active) CarUi.onPush(dir) else Host.js("onPush", dir) }
+
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         Tbox.onMotion(ev, "generic")
         // 旋鈕「推」：這台盒子送的是搖桿方向（x／y＝±1），不是方向鍵 → onPush("Up"/"Down"/"Left"/"Right")
@@ -207,7 +273,7 @@ class MainActivity : AppCompatActivity() {
             val y = (if (hy != 0f) hy else ev.getAxisValue(MotionEvent.AXIS_Y)).roundToInt().coerceIn(-1, 1)
             if ((x != hatX || y != hatY) && embedView == null) {   // 車用畫面開著就交給它
                 val dir = when { y < 0 -> "Up"; y > 0 -> "Down"; x < 0 -> "Left"; x > 0 -> "Right"; else -> "" }
-                if (dir.isNotEmpty()) { if (CarUi.active) CarUi.onPush(dir) else Host.js("onPush", dir) }
+                if (dir.isNotEmpty()) push(dir)
             }
             hatX = x; hatY = y
             if (Tbox.capturing()) Tbox.bump()

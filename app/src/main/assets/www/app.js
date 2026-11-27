@@ -612,7 +612,7 @@ kit.act('tb_split_adj', () => { if (!N) return preview(); splitQ = '分割・相
 // =====================================================================
 // 🚗 車用畫面：左 YouTube、右 Google 地圖、下面功能列（外殼 CarUi.kt 排版；功能列的網頁在這裡做，可以熱更新）
 // =====================================================================
-Object.assign(kit.DEFAULTS, { car_boot: true, car_ratio: 50, car_yt: 'https://m.youtube.com/', car_map: 'https://www.google.com/maps' });
+Object.assign(kit.DEFAULTS, { car_boot: true, car_ratio: 50, car_yt: 'https://m.youtube.com/', car_map: 'https://maps.google.com/maps?q=%E5%8F%B0%E5%8C%97%E8%BB%8A%E7%AB%99&z=14&output=embed' });   // 地圖：完整版 Google 地圖網站會擋 App 內的網頁，用嵌入版
 Object.assign(kit.DEFAULTS, { dev_mode: 'car' });
 kit.SETTINGS.unshift({ sec: '裝置', k: 'dev_mode', label: '這台是', type: 'select', opts: [['car', '🚗 車機'], ['tablet', '📱 平板（中間模擬車機）']], help: '平板：螢幕正中間開一個跟車機一樣的 1280×480 畫面，其他地方全黑，在家就能測' });
 kit.onCfg('dev_mode', v => {
