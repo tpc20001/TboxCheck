@@ -387,6 +387,10 @@ function evName(o) {
 }
 function guideHit(o) {
   if (!G || /MOVE|HOVER/.test(o.action) || (o.kind === 'key' && o.action === 'up')) return;
+  if (o.name === 'KEYCODE_BACK') {                       // 返回鍵連按 3 下＝中途離開
+    G.backs = (G.backs || []).filter(t => Date.now() - t < 1500).concat(Date.now());
+    if (G.backs.length >= 3) { call('keyCaptureStop'); G = null; kit.log.w('🧭 引導測試中途離開'); drawGuide(); return; }
+  }
   const r = G.res[G.i], n = evName(o);
   if (!r.got.includes(n)) r.got.push(n);
   if (!G.hit) { G.hit = Date.now(); setTimeout(guideNext, /長按/.test(r.step) ? 2600 : 1200); }
@@ -422,7 +426,7 @@ function drawGuide() {
   const e = $('#tkGuide'); if (!e) return;
   if (G) {
     const left = Math.max(0, Math.ceil((G.t + STEP_WAIT - Date.now()) / 1000));
-    e.innerHTML = `<div class="card tb-guide"><small class="mut">第 ${G.i + 1}／${STEPS.length} 步　${G.hit ? '收到了…' : `${left} 秒內沒動作就跳過`}</small>
+    e.innerHTML = `<div class="card tb-guide"><small class="mut">第 ${G.i + 1}／${STEPS.length} 步　${G.hit ? '收到了…' : `${left} 秒內沒動作就跳過`}　（返回連按 3 下＝離開）</small>
       <div class="tb-ask">請：${esc(STEPS[G.i])}</div><div class="mut small">${esc(G.res[G.i].got.join('、'))}</div></div>`;
   } else e.innerHTML = GUIDE.length ? `<div class="card"><b>🧭 引導測試結果</b><pre class="tb-verdict">${esc(verdict())}</pre><table class="tb-tbl"><tbody>${GUIDE.map(r => `<tr><td>${esc(r.step)}</td><td>${esc(r.got.join('、')) || '<span class="mut">沒收到</span>'}</td></tr>`).join('')}</tbody></table></div>` : '';
 }
