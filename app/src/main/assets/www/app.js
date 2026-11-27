@@ -1,0 +1,442 @@
+// app.js — Tbox 體檢：在車上只用旋鈕測五件事（① 系統資訊 ② 裁切 ③ 按鍵 ④ 麥克風 ⑤ 分割畫面）。
+// kit.js 是架子（選單、設定、更新、LOG…），通常不用動。原生功能在外殼 Tbox.kt／Bridge.kt。
+'use strict';
+(function () {
+const { $, $$, esc, call, jcall } = kit;
+const N = kit.native;
+const p2 = n => String(n).padStart(2, '0');
+const stamp = () => { const d = new Date(); return `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`; };
+const yn = v => (v ? '有' : '沒有');
+const preview = () => kit.toast('（預覽）車上才能用');
+
+window.APP = {
+  async init() {
+    // 車機螢幕密度低，第一次打開自動把介面放大（之後可以在下方「100%」自己調）
+    try {
+      if (!kit.data.get('tb_zoom_auto', false)) {
+        const z = Math.max(100, Math.min(160, Math.round(innerWidth / 1000 * 10) * 10));
+        kit.cfg.set('zoom', z, true);
+        kit.data.set('tb_zoom_auto', true);
+        kit.fit();
+      }
+    } catch (e) { kit.log.err('自動介面大小', e); }
+    setTimeout(kit.safe(autoSave, '自動存體檢資訊'), 4000);   // 不要 await：不能卡住開機
+  },
+};
+
+// =====================================================================
+// 旋鈕操作：轉＝焦點往前／往後（頭尾相接）；上下左右＝往那個方向；確認＝按下
+// =====================================================================
+const FOC = 'button,[data-go],[data-act],input:not([type=hidden]),select,textarea,[tabindex]';
+function scopeEl() {
+  if (!$('#sheet').hidden) return $('#sheet');
+  if (document.body.classList.contains('drawer')) return $('#drawer');
+  return document.body;
+}
+function focusables(scope) {
+  scope = scope || scopeEl();
+  return $$(FOC, scope).filter(el => {
+    if (el.tabIndex < 0 || el.disabled || el.closest('[hidden]')) return false;
+    if (scope === document.body && el.closest('#drawer,#sheet,#cover,#scrim')) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  });
+}
+function focusEl(el) {
+  if (!el) return;
+  try { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+}
+function focusIn(root) {
+  if (!root) return;
+  focusEl($('[data-cur]', root) || focusables().find(el => root.contains(el)));
+}
+function move(d) {
+  const list = focusables(); if (!list.length) return;
+  const i = list.indexOf(document.activeElement);
+  focusEl(i < 0 ? list[d > 0 ? 0 : list.length - 1] : list[(i + d + list.length) % list.length]);
+}
+function spatial(dir) {
+  const list = focusables(), cur = document.activeElement;
+  if (!list.includes(cur)) return focusEl(list[0]);
+  const a = cur.getBoundingClientRect(), vh = innerHeight;
+  // 很高的區塊（例如很長的清單）：先在裡面捲，捲到底才跳到下一個
+  if (dir === 'Down' && a.height > vh * 0.5 && a.bottom > vh - 50) { document.scrollingElement.scrollBy(0, vh * 0.5); return; }
+  if (dir === 'Up' && a.height > vh * 0.5 && a.top < 60) { document.scrollingElement.scrollBy(0, -vh * 0.5); return; }
+  const ax = (a.left + a.right) / 2, ay = (a.top + a.bottom) / 2;
+  let best = null, bs = Infinity;
+  for (const el of list) {
+    if (el === cur) continue;
+    const r = el.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+    const main = dir === 'Right' ? x - ax : dir === 'Left' ? ax - x : dir === 'Down' ? y - ay : ay - y;
+    const cross = dir === 'Right' || dir === 'Left' ? Math.abs(y - ay) : Math.abs(x - ax);
+    if (main <= 4) continue;
+    const s = main + cross * 2.5;
+    if (s < bs) { bs = s; best = el; }
+  }
+  if (best) focusEl(best);
+  else if (dir === 'Down' || dir === 'Up') document.scrollingElement.scrollBy(0, (dir === 'Down' ? 1 : -1) * vh * 0.5);
+}
+document.addEventListener('keydown', e => {
+  if (crop) {                                  // 裁切格子：確認＝切換全螢幕，其他鍵＝離開
+    e.preventDefault(); e.stopPropagation();
+    if (e.repeat) return;
+    if (e.key === 'Enter' || e.key === ' ') cropToggle(); else cropClose();
+    return;
+  }
+  if (!$('#cover').hidden) { e.preventDefault(); kit.cover(false); return; }
+  const ae = document.activeElement || {};
+  const typing = (ae.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range)$/.test(ae.type)) || ae.tagName === 'TEXTAREA';
+  if (e.key && e.key.startsWith('Arrow')) {
+    if (typing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+    if (ae.tagName === 'SELECT') return;
+    e.preventDefault(); spatial(e.key.slice(5)); return;
+  }
+  if (e.key === 'Tab') { e.preventDefault(); move(e.shiftKey ? -1 : 1); return; }
+  if (e.key === 'Enter' && ae.tagName === 'INPUT' && ae.type === 'checkbox') { e.preventDefault(); ae.click(); }
+}, true);
+// 外殼把旋鈕／滾輪轉成這個
+window.onRotate = s => {
+  if (crop) return;
+  if (!$('#cover').hidden) { kit.cover(false); return; }
+  move(+s > 0 ? 1 : -1);
+};
+// 返回鍵：裁切格子開著就先關掉
+const back0 = window.onBack;
+window.onBack = () => { if (crop) { cropClose(); return true; } return back0 ? back0() : false; };
+// 換頁、開選單、彈出視窗之後，焦點放到合理的地方（不然旋鈕會不知道在哪）
+const go0 = kit.go;
+kit.go = (id, noHist) => {
+  const from = kit.nav.cur;
+  go0(id, noHist);
+  setTimeout(() => {
+    if (!$('#sheet').hidden) return;
+    const ae = document.activeElement;
+    if (kit.nav.cur !== from || !ae || ae === document.body || !document.contains(ae) || ae.closest('#drawer')) focusIn($('#page'));
+  }, 40);
+};
+kit.act('menu', () => {
+  const on = !document.body.classList.contains('drawer');
+  document.body.classList.toggle('drawer', on);
+  setTimeout(() => (on ? focusEl(focusables($('#drawer'))[0]) : focusIn($('#page'))), 60);
+});
+let preSheet = null;
+const sheet0 = kit.sheet, close0 = kit.closeSheet;
+kit.sheet = (...a) => {
+  if ($('#sheet').hidden) preSheet = document.activeElement;
+  const c = sheet0(...a);
+  setTimeout(() => {
+    if ($('#sheet').hidden || $('#sheet').contains(document.activeElement)) return;
+    const l = focusables($('#sheet'));
+    focusEl(l.find(x => x.classList.contains('pri')) || l[0]);
+  }, 60);
+  return c;
+};
+kit.closeSheet = () => {
+  close0();
+  const p = preSheet; preSheet = null;
+  setTimeout(() => { if (p && document.contains(p)) focusEl(p); else if (!document.contains(document.activeElement) || document.activeElement === document.body) focusIn($('#page')); }, 30);
+};
+
+// =====================================================================
+// 每一頁上面都有同一排分頁按鈕＋退出
+// =====================================================================
+const TESTS = [
+  ['home', '🏠', '首頁'], ['tb_info', '①', '系統資訊'], ['tb_crop', '②', '裁切測試'],
+  ['tb_keys', '③', '按鍵測試'], ['tb_mic', '④', '麥克風'], ['tb_split', '⑤', '分割畫面'],
+];
+function strip(cur) {
+  return `<div class="tb-strip">${TESTS.map(([id, ic, n]) => `<button class="btn tb-tab ${id === cur ? 'on' : ''}" data-go="${id}"${id === cur ? ' data-cur="1"' : ''}>${ic} ${n}</button>`).join('')}<button class="btn tb-tab danger" data-act="tb_exit">✕ 退出回原廠</button></div>`;
+}
+kit.act('tb_exit', () => { if (!N) return kit.toast('（預覽）車上會回到原廠桌面'); kit.log.w('退出回原廠'); call('goHome'); });
+kit.GROUPS[0] = ['體檢', '#20c997', TESTS.map(t => t[0])];
+
+// =====================================================================
+// 🏠 首頁
+// =====================================================================
+kit.page({
+  id: 'home', title: '首頁', icon: '🏠',
+  render(el) {
+    const i = getInfo(), d = (i && i.display) || {}, s = (i && i.system) || {};
+    el.innerHTML = strip('home') + `<div class="tb-cols">
+      <div class="card hero"><b>${esc(kit.brand.title)}　<small class="mut">畫面 ${esc(kit.uiVer)}${N ? '　外殼 S' + call('shell') : '（預覽）'}</small></b>
+        <p>用旋鈕轉到上面的分頁，按下去開始測。每頁測完拍照回報；紀錄也會存到「下載/${esc(kit.brand.name)}」和 📜 LOG。</p>
+        ${i ? `<p class="mut small">螢幕 ${d.realW}×${d.realH}　${d.dpi} dpi　Android ${esc(s.android)}</p>` : ''}</div>
+      <div class="card"><b>建議順序（約 10 分鐘）</b><ol class="tb-ol">
+        <li>① 系統資訊：拍照（往下還有）</li><li>② 裁切測試：一般、全螢幕各拍一張</li>
+        <li>③ 按鍵測試：先按「🔒 鎖定記錄」，再照順序做每個動作</li><li>④ 麥克風：音量測試 → 語音辨識</li><li>⑤ 分割畫面：左 YouTube｜右 地圖</li></ol></div>
+      <div class="card"><b>怎麼操作</b><p class="small">旋鈕轉＝下一個／上一個（轉到最後會回到第一個）。上下左右＝往那個方向。按下＝確定。返回＝回上一頁。<br>
+        黃色粗框＝目前選到的。字太小或太大：下方「%」那顆可以調介面大小。<br>
+        ☁ 有新版時上方會跳「⬇ 更新」，按下去就好。</p></div></div>`;
+  },
+});
+
+// =====================================================================
+// ① 系統資訊
+// =====================================================================
+let INFO = null;
+function getInfo() { const i = jcall('tboxInfo'); if (i && i.display) INFO = i; return INFO; }
+const kvs = rows => `<div class="kv">${rows.map(([k, v]) => `<span>${esc(k)}</span><b>${esc(v == null || v === '' ? '—' : v)}</b>`).join('')}</div>`;
+function infoCards(i) {
+  if (!i) return '<div class="card"><p class="mut">（預覽沒有外殼，車上才看得到）</p></div>';
+  const d = i.display || {}, s = i.system || {}, m = i.multi || {}, au = i.audio || {};
+  const dpr = window.devicePixelRatio || 1;
+  return `<div class="tb-cols">
+    <div class="card" tabindex="0"><b>螢幕</b>${kvs([
+      ['實體解析度', `${d.realW} × ${d.realH} px`], ['最大視窗', `${d.maxW} × ${d.maxH}`],
+      ['目前視窗', `${d.curW} × ${d.curH}　位置 (${d.curX}, ${d.curY})`], ['密度', `${d.dpi} dpi（${d.density}x）`],
+      ['最小寬度', `${d.swDp} dp`], ['寬 × 高', `${d.wDp} × ${d.hDp} dp`], ['更新率', `${Math.round(d.refresh || 0)} Hz`],
+      ['系統列', d.bars], ['網頁畫面', `${innerWidth} × ${innerHeight}（×${dpr}）`], ['介面大小', `${kit.cfg.get('zoom')}%`],
+    ].concat(d.err ? [['錯誤', d.err]] : []))}</div>
+    <div class="card" tabindex="0"><b>系統</b>${kvs([['Android', `${s.android}（API ${s.sdk}）`], ['型號', `${s.model}（${s.device}）`], ['版本', s.build], ['CPU', s.abi], ['晶片', s.soc]])}
+      <b>多視窗</b>${kvs([['自由視窗功能', yn(m.freeformFeature)], ['enable_freeform_support', m.enable_freeform_support],
+        ['force_resizable_activities', m.force_resizable_activities], ['子母畫面', yn(m.pip)], ['本 App 在多視窗', yn(m.inMulti)]])}</div>
+    <div class="card" tabindex="0"><b>聲音與語音</b>${kvs([['麥克風硬體', yn(au.micFeature)], ['語音辨識服務', yn(au.speech)]]
+        .concat((au.inputs || []).map((x, n) => ['收音 ' + (n + 1), x])))}
+      <b>常用 App</b>${kvs((i.known || []).map(a => [a.name, a.ver || '沒有']))}
+      <b>目前桌面</b><p class="small">${esc(i.home)}</p></div>
+    <div class="card" tabindex="0"><b>輸入裝置</b>${(i.inputs || []).map(x => `<div class="small">• ${esc(x.name)}${x.virtual ? '（虛擬）' : ''}<br><span class="mut">　${esc(x.src)}　vid=${x.vid} pid=${x.pid}</span></div>`).join('') || '<p class="mut">沒有</p>'}</div>
+    <div class="card" tabindex="0"><b>可以開的 App（${(i.apps || []).length}）</b>${(i.apps || []).map(a => `<div class="small">• ${esc(a.name)}　<span class="mut">${esc(a.pkg)}</span></div>`).join('')}</div>
+  </div>`;
+}
+function infoText(i) {
+  return JSON.stringify(Object.assign({ 時間: new Date().toLocaleString('zh-TW'), 網頁畫面: `${innerWidth}x${innerHeight} dpr=${window.devicePixelRatio}`, 介面大小: kit.cfg.get('zoom') }, i || {}), null, 1);
+}
+function autoSave() {
+  if (!N) return;
+  const i = getInfo(); if (!i) return;
+  const p = call('saveDownload', `info_${stamp()}.txt`, infoText(i), 'text/plain');
+  kit.log.w('體檢資訊自動存檔：' + (p || '失敗'));
+}
+kit.page({
+  id: 'tb_info', title: '① 系統資訊', icon: '①',
+  render(el) {
+    el.innerHTML = strip('tb_info') + `<div class="row"><button class="btn" data-act="tb_info_re">↻ 重新整理</button><button class="btn" data-act="tb_info_save">💾 存到下載資料夾</button><span id="tiMsg" class="mut small"></span></div><div id="tiBody"></div>`;
+    $('#tiBody', el).innerHTML = infoCards(getInfo());
+  },
+});
+kit.act('tb_info_re', () => {
+  const b = $('#tiBody'); if (b) b.innerHTML = infoCards(getInfo());
+  const m = $('#tiMsg'); if (m) m.textContent = '已更新 ' + new Date().toLocaleTimeString('zh-TW');
+});
+kit.act('tb_info_save', () => {
+  const i = getInfo(); if (!i) return preview();
+  const p = call('saveDownload', `info_${stamp()}.txt`, infoText(i), 'text/plain');
+  const m = $('#tiMsg'); if (m) m.textContent = p ? '已存到 ' + p : '存檔失敗';
+});
+
+// =====================================================================
+// ② 裁切測試：鋪滿 1～1000 號格子（50 欄 × 20 列），四邊上紅、下綠、左藍、右黃
+// =====================================================================
+let crop = null, cropImm = false;
+kit.page({
+  id: 'tb_crop', title: '② 裁切測試', icon: '②',
+  render(el) {
+    el.innerHTML = strip('tb_crop') + `<div class="card"><b>畫面會被切掉多少？</b>
+      <p>按下面的按鈕，畫面會鋪滿 1～1000 號格子（50 欄 × 20 列）。四邊顏色：<b style="color:#f55">上紅</b>、<b style="color:#5d5">下綠</b>、<b style="color:#69f">左藍</b>、<b style="color:#ee4">右黃</b>。</p>
+      <p>格子畫面裡：按「確認」切換<b>全螢幕／一般</b>，按其他任何鍵（或轉旋鈕以外的動作、返回）離開。</p>
+      <p class="mut">請回報：四邊最外圈看得到的號碼（例如左上角第一格是不是 1、右下角是不是 1000），兩種模式各拍一張。</p>
+      <div class="row tb-big"><button class="btn pri" data-act="tb_crop_open">▶ 開始裁切測試</button></div></div>`;
+  },
+});
+function cropHtml() {
+  let h = '';
+  for (let r = 0; r < 20; r++) {
+    for (let c = 0; c < 50; c++) {
+      const cls = r === 0 ? 'e-t' : r === 19 ? 'e-b' : c === 0 ? 'e-l' : c === 49 ? 'e-r' : ((r + c) % 2 ? 'o' : '');
+      h += `<i class="${cls}">${r * 50 + c + 1}</i>`;
+    }
+  }
+  return h + '<div class="tb-cl" id="tbCl"></div>';
+}
+function cropLabel() {
+  const l = $('#tbCl'); if (!l) return;
+  const dpr = window.devicePixelRatio || 1;
+  l.innerHTML = `${cropImm ? '全螢幕' : '一般'} 模式　格子區 ${innerWidth}×${innerHeight}（實際約 ${Math.round(innerWidth * dpr)}×${Math.round(innerHeight * dpr)} px）<br>按「確認」切換全螢幕／一般　按其他鍵離開`;
+}
+function cropOpen() {
+  if (crop) return;
+  document.documentElement.style.zoom = '';           // 格子要用真正的螢幕大小，不跟介面縮放
+  crop = document.createElement('div');
+  crop.id = 'tbCrop'; crop.innerHTML = cropHtml();
+  crop.onclick = () => cropClose();
+  document.body.appendChild(crop);
+  cropImm = false; cropLabel();
+  try { document.activeElement && document.activeElement.blur(); } catch (e) {}
+  kit.log.w('裁切測試：打開');
+}
+function cropClose() {
+  if (!crop) return;
+  crop.remove(); crop = null;
+  if (cropImm) { call('immersive', false); cropImm = false; }
+  kit.fit();
+  kit.log.w('裁切測試：關閉');
+  setTimeout(() => focusIn($('#page')), 60);
+}
+function cropToggle() {
+  cropImm = !cropImm;
+  call('immersive', cropImm);
+  cropLabel(); setTimeout(cropLabel, 500);
+  kit.log.w('裁切測試：' + (cropImm ? '全螢幕' : '一般') + ` ${innerWidth}x${innerHeight}`);
+}
+addEventListener('resize', () => { if (crop) { document.documentElement.style.zoom = ''; cropLabel(); } });
+kit.act('tb_crop_open', () => cropOpen());
+
+// =====================================================================
+// ③ 按鍵測試：外殼把每個事件送到 onKeyRaw
+// =====================================================================
+const KEYS = [];   // 最新的在前面
+let lockT = 0;
+function keyLine(o) {
+  const t = new Date(o.t || Date.now());
+  const ts = `${p2(t.getHours())}:${p2(t.getMinutes())}:${p2(t.getSeconds())}.${String(t.getMilliseconds()).padStart(3, '0')}`;
+  const lock = o.captured ? ' 🔒' : '';
+  if (o.kind === 'key') {
+    const act = o.action === 'down' ? '按下' : o.action === 'up' ? '放開' : '多重';
+    return `${ts} 鍵 ${act} code=${o.code} ${o.name} scan=${o.scan}${o.rep ? ' 重複' + o.rep : ''}${o.long ? ' 長按' : ''}　${o.src} ${o.dev}${lock}`;
+  }
+  const kn = { rotary: '旋鈕', cursor: '游標', touch: '觸控' }[o.kind] || o.kind;
+  let s = `${ts} ${kn} ${o.action} x=${o.x} y=${o.y}`;
+  if (o.scroll) s += ` 旋轉=${o.scroll}`;
+  if (o.vscroll) s += ` 垂直滾=${o.vscroll}`;
+  if (o.hscroll) s += ` 水平滾=${o.hscroll}`;
+  if (o.btn) s += ` 按鈕=${o.btn}`;
+  return `${s}　${o.src} ${o.dev}${lock}`;
+}
+function drawKeys() {
+  const box = $('#tkLog'); if (box) box.textContent = KEYS.slice(0, 20).join('\n') || '（還沒收到。轉一下旋鈕、推上下左右、按方向盤上的鍵試試）';
+  const c = $('#tkCount'); if (c) c.textContent = `共 ${KEYS.length} 筆`;
+}
+window.onKeyRaw = s => {
+  try {
+    const line = keyLine(JSON.parse(s));
+    KEYS.unshift(line); if (KEYS.length > 1000) KEYS.pop();
+    kit.log.w('🔑 ' + line);
+    drawKeys();
+  } catch (e) { kit.log.err('按鍵記錄', e); }
+};
+function drawLock() {
+  const e = $('#tkLock'); if (!e) return;
+  const left = +call('keyCaptureLeft') || 0;
+  e.className = left > 0 ? 'tag warn tb-lock' : 'mut small';
+  e.textContent = left > 0 ? `🔒 鎖定中：按鍵只記錄、不會動到畫面。停手 ${Math.ceil(left / 1000)} 秒後自動解除（最長 30 秒）`
+    : '未鎖定：按鍵照常操作畫面，同時全部記錄下來。';
+}
+kit.page({
+  id: 'tb_keys', title: '③ 按鍵測試', icon: '③',
+  render(el) {
+    el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_lock">🔒 鎖定記錄 10 秒</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><button class="btn" data-act="tb_keys_save">💾 匯出到下載資料夾</button><span id="tkCount" class="mut small"></span></div>
+      <div id="tkLock" class="mut small"></div>
+      <p class="small mut">順序：順轉、逆轉、按下、長按、往上推、往下推、往左推、往右推、返回、主畫面鍵、方向盤上的每個鍵。每個動作做一次，停兩秒。畫面只顯示最新 20 筆，做幾個就拍一張。</p>
+      <pre id="tkLog" class="tb-log"></pre>`;
+    drawKeys(); drawLock();
+    clearInterval(lockT);
+    lockT = setInterval(() => { if (kit.nav.cur !== 'tb_keys') { clearInterval(lockT); return; } drawLock(); }, 500);
+  },
+});
+kit.act('tb_lock', () => { if (!N) return preview(); call('keyCapture', 10000, 30000); drawLock(); });
+kit.act('tb_keys_clear', () => { KEYS.length = 0; drawKeys(); });
+kit.act('tb_keys_save', () => {
+  if (!N) return preview();
+  const p = call('saveDownload', `keys_${stamp()}.txt`, KEYS.slice().reverse().join('\n'), 'text/plain');
+  kit.toast(p ? '已存到 ' + p : '存檔失敗', 4000);
+});
+
+// =====================================================================
+// ④ 麥克風：語音辨識、Google 介面辨識、收音音量
+// =====================================================================
+let micPending = null;
+const bar = f => { const n = Math.max(0, Math.min(30, Math.round((+f || 0) * 30))); return '█'.repeat(n) + '░'.repeat(30 - n); };
+const micSt = t => { const e = $('#tmSt'); if (e) e.textContent = t; };
+const micRes = t => { const e = $('#tmRes'); if (e) e.textContent = t; };
+function needMic(fn) {
+  if (!N) return preview();
+  if (call('micPerm')) fn();
+  else { micPending = fn; micSt('請在跳出來的視窗按「允許」'); call('askMic'); }
+}
+window.onMicPerm = s => {
+  const f = micPending; micPending = null;
+  if (String(s) === 'true') { if (f) f(); } else micSt('沒有拿到麥克風權限');
+};
+window.onSpeech = s => {
+  try {
+    const o = JSON.parse(s);
+    if (o.type === 'ready') micSt(`請說話…（收音：${o.dev}）`);
+    else if (o.type === 'begin') micSt('聽到聲音了…');
+    else if (o.type === 'rms') micSt('音量 ' + bar((o.v + 2) / 12));
+    else if (o.type === 'end') micSt('辨識中…');
+    else if (o.type === 'partial') { if (o.list && o.list[0]) micRes(o.list[0]); }
+    else if (o.type === 'result') {
+      const l = o.list || [];
+      micRes(l[0] || '（沒有結果）');
+      micSt(l.length > 1 ? '完成。其他候選：' + l.slice(1, 4).join('／') : '完成');
+      kit.log.w(`🎤 語音結果${o.ui ? '（Google 介面）' : ''}：${l.join(' | ') || '無'}`);
+    } else if (o.type === 'error') { micSt('錯誤：' + (o.msg || o.code)); kit.log.w('🎤 語音錯誤：' + (o.msg || o.code)); }
+  } catch (e) { kit.log.err('語音', e); }
+};
+window.onMicLevel = s => {
+  try {
+    const o = JSON.parse(s);
+    if (o.err) { micSt('收音失敗：' + o.err); kit.log.w('🎤 收音測試失敗：' + o.err); return; }
+    const db = o.peak > 0 ? Math.round(20 * Math.log10(o.peak / 32767)) + ' dB' : '-∞ dB';
+    if (!o.done) { micRes(`收音裝置：${o.dev}\n音量 ${bar(o.peak / 32767)} ${db}`); return; }
+    const m = `完成。收音裝置：${o.dev}，最大音量 ${db}${o.peak < 50 ? '（幾乎沒聲音，可能收不到麥克風）' : ''}`;
+    micSt(m); kit.log.w('🎤 收音測試：' + m);
+  } catch (e) { kit.log.err('收音測試', e); }
+};
+kit.page({
+  id: 'tb_mic', title: '④ 麥克風', icon: '④',
+  render(el) {
+    el.innerHTML = strip('tb_mic') + `<div class="row tb-big"><button class="btn pri" data-act="tb_level">🔊 收音音量測試 5 秒</button><button class="btn pri" data-act="tb_speech">🎤 語音辨識</button><button class="btn" data-act="tb_speech_ui">用 Google 介面辨識</button></div>
+      <div class="card"><div id="tmSt" class="tb-st">先按「收音音量測試」邊說話邊看音量；再按「語音辨識」說一句，例如：導航到中山二路全家。</div><div id="tmRes" class="tb-res"></div></div>`;
+  },
+});
+kit.act('tb_level', () => needMic(() => { micRes(''); micSt('收音中 5 秒，請說話或拍手…'); call('micLevel', 5); }));
+kit.act('tb_speech', () => needMic(() => { micRes(''); micSt('準備中…'); call('speechStart', 'zh-TW'); }));
+kit.act('tb_speech_ui', () => { if (!N) return preview(); micSt('打開 Google 語音介面…'); call('speechUi', 'zh-TW'); });
+
+// =====================================================================
+// ⑤ 分割畫面：用自由視窗把 YouTube 開在左半、地圖開在右半
+// =====================================================================
+const SPLIT = [];
+window.onSplit = s => {
+  SPLIT.unshift(new Date().toLocaleTimeString('zh-TW') + '　' + s); if (SPLIT.length > 20) SPLIT.pop();
+  const e = $('#tsLog'); if (e) e.textContent = SPLIT.slice(0, 8).join('\n');
+};
+kit.page({
+  id: 'tb_split', title: '⑤ 分割畫面', icon: '⑤',
+  render(el) {
+    el.innerHTML = strip('tb_split') + `<div class="row tb-big"><button class="btn pri" data-act="tb_split_pair">左 YouTube｜右 地圖（自由視窗）</button><button class="btn" data-act="tb_split_adj">相鄰分割（實驗）</button></div>
+      <div class="row"><button class="btn" data-act="tb_open" data-arg="youtube">只開 YouTube</button><button class="btn" data-act="tb_open" data-arg="maps">只開 Google 地圖</button></div>
+      <div class="card"><p class="small">測之前先把 YouTube 和地圖從「最近使用」清掉，已經開著的視窗通常不會被搬動。<br>請回報：有沒有左右並排、各佔多大、旋鈕能不能在兩邊切換。結果也會記到 📜 LOG。</p>
+      <pre id="tsLog" class="tb-log small">${esc(SPLIT.slice(0, 8).join('\n'))}</pre></div>`;
+  },
+});
+kit.act('tb_split_pair', () => { if (!N) return preview(); call('splitPair', 'youtube', 'maps'); });
+kit.act('tb_split_adj', () => { if (!N) return preview(); call('launchApp', 'youtube', 'adjacent'); });
+kit.act('tb_open', a => { if (!N) return preview(); call('launchApp', a, 'full'); });
+
+// =====================================================================
+// 說明、📡 遠端網頁
+// =====================================================================
+kit.HELP.unshift(
+  ['Tbox 體檢', '在車上只用旋鈕測五件事：① 系統資訊 ② 畫面裁切 ③ 每個按鍵的代碼 ④ 麥克風 ⑤ 分割畫面。每頁上面那排按鈕可以直接切換；右邊「✕ 退出回原廠」回到 CarlinKit 原本的桌面。'],
+  ['旋鈕怎麼用', '轉＝下一個／上一個（轉到最後回到第一個）；上下左右＝往那個方向；按下＝確定；返回＝回上一頁。黃色粗框是目前選到的。'],
+  ['紀錄在哪', '系統資訊、按鍵紀錄可以存到「下載/' + esc(kit.brand.name) + '」。所有事件也都記在 📜 LOG，按「📦 匯出最近 7 天」就能整包傳給 Claude。'],
+);
+kit.remote.home = async () => {
+  const i = INFO || {}, d = i.display || {}, s = i.system || {};
+  return {
+    cards: [
+      { title: '螢幕', value: d.realW ? `${d.realW}×${d.realH}` : '—', sub: d.dpi ? `${d.dpi} dpi` : '' },
+      { title: 'Android', value: s.android || '—', sub: s.model || '' },
+      { title: '按鍵紀錄', value: String(KEYS.length), sub: '筆' },
+    ],
+    buttons: [{ label: '💾 按鍵紀錄存到手機下載資料夾', act: 'keys_save' }],
+  };
+};
+kit.remote.homeAct = async act => {
+  if (act === 'keys_save') { const p = call('saveDownload', `keys_${stamp()}.txt`, KEYS.slice().reverse().join('\n'), 'text/plain'); return p ? '已存到 ' + p : '存檔失敗'; }
+  return '';
+};
+kit.remote.api('tbox', async () => ({ ok: true, info: getInfo(), keys: KEYS.slice(0, 60), split: SPLIT.slice(0, 10) }));
+})();

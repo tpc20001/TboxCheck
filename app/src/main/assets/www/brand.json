@@ -1,0 +1,11 @@
+{
+ "id": "TboxCheck",
+ "name": "Tbox 體檢",
+ "title": "Tbox 體檢",
+ "prefix": "TB",
+ "pkg": "com.carui.tboxcheck",
+ "web_port": 8681,
+ "accent": "#20c997",
+ "github": "",
+ "requires_shell": 1
+}
