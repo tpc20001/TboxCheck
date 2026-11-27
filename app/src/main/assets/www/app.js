@@ -421,11 +421,11 @@ setInterval(() => {
 }, 500);
 // 某一步讓 App 跳到背景（例如 HOME）：記下來，回來後換下一步
 document.addEventListener('visibilitychange', () => {
-  if (!G || !document.hidden) return;
+  if (!G) return;
+  if (!document.hidden) { if (G.away) { G.away = false; setTimeout(guideNext, 800); } return; }
   const r = G.res[G.i]; if (!r.got.includes('App 被切到背景')) r.got.push('App 被切到背景');
   if (!G.hit) { G.hit = Date.now(); G.away = true; }
 });
-document.addEventListener('visibilitychange', () => { if (G && !document.hidden && G.away) { G.away = false; setTimeout(guideNext, 800); } });
 kit.act('tb_guide', () => {
   if (!N) return preview();
   G = { i: 0, t: Date.now(), hit: 0, res: STEPS.map(step => ({ step, got: [] })) };
