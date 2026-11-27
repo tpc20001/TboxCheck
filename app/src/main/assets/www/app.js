@@ -216,7 +216,7 @@ function rmLine() {
 kit.act('tb_rm', () => { kit.remoteSet(true); kit.redraw(); });
 const MIC = [];
 kit.act('tb_reset', async () => {
-  if (!await kit.ask('清掉全部測試結果？', '按鍵紀錄、對照表、麥克風、分割畫面的結果和打勾都會清掉（LOG 不會）。', '清掉')) return;
+  if (!await kit.ask('清掉全部測試結果？', '按鍵紀錄、對照表、麥克風、分割畫面的結果和打勾都會清掉（LOG 不會）。', '清掉', true)) return;
   [KEYS, GUIDE, MIC, SPLIT].forEach(a => { a.length = 0; }); DONE.clear(); for (const k in ANS) delete ANS[k]; keep();
   kit.log.w('測試結果清掉了，重新開始'); kit.redraw();
 });
