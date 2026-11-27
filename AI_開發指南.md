@@ -123,14 +123,14 @@ kit.page({
   render(el) { el.innerHTML = `<div class="card"><b>筆記</b><div id="ntList"></div><button class="btn pri" data-act="nt_add">＋ 新增</button></div>`; },
   refresh(el) { /* 看得到時每 2 秒叫一次；不需要就不要寫 */ },
 });
-kit.act('nt_add', async () => { const t = await kit.prompt('新增筆記', ''); if (t) { … } });
+kit.act('nt_add', async () => { if (await kit.ask('新增筆記？')) { … } });
 ```
 - 放進選單：`kit.GROUPS[0][2].push('notes')`（第一組「主要」），或加新的分組 `kit.GROUPS.unshift(['筆記', '#20c997', ['notes']])`。
 - 選單右邊的小數字：`kit.nav.badge('notes', '3')`。
 - 換頁：`kit.go('notes')`；按鈕直接寫 `data-go="notes"`。
 - 按鈕：`<button data-act="名稱" data-arg="參數">` ＋ `kit.act('名稱', (參數, 元素) => …)`。
 - 現成的小元件（`style.css`）：`card`、`row`、`btn`／`btn pri`／`btn sm`／`btn danger`、`chip`、`tag ok/warn`、`srow`（設定一行）、`sw`（開關）、`kv`（兩欄資料）、`jrow`（清單一行）、`bar-p`（進度條）、`grid2`＋`stat`（數字卡片）、`mut`、`small`。
-- 彈出：`kit.sheet('標題', 'HTML')`、`await kit.ask('標題', '說明', '確定')`、`await kit.prompt('標題', '預設')`、`kit.toast('訊息')`、上方提示列 `kit.bar('id', 'HTML', 'warn')`／`kit.unbar('id')`。
+- 彈出：`kit.sheet('標題', 'HTML')`、`await kit.ask('標題', '說明', '確定')`、`kit.toast('訊息')`、上方提示列 `kit.bar('id', 'HTML', 'warn')`／`kit.unbar('id')`。
 
 ### 4.2 新的背景工作（會花時間、要排隊的）
 ```js

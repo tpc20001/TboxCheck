@@ -145,12 +145,6 @@ kit.ask = (title, msg, okText, danger) => new Promise(res => {
   const c = kit.sheet(title, `<p class="mut">${msg || ''}</p><div class="row end"><button class="btn" data-k="no">取消</button><button class="btn ${danger ? 'danger' : 'pri'}" data-k="ok">${esc(okText || '確定')}</button></div>`);
   c.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; kit.closeSheet(); res(b.dataset.k === 'ok'); };
 });
-/** 輸入：const v = await kit.prompt('標題', '預設') → 字串或 null */
-kit.prompt = (title, def, help) => new Promise(res => {
-  const c = kit.sheet(title, `${help ? `<p class="mut">${help}</p>` : ''}<input id="pIn" type="text" value="${esc(def || '')}"><div class="row end"><button class="btn" data-k="no">取消</button><button class="btn pri" data-k="ok">確定</button></div>`);
-  const i = $('#pIn', c); setTimeout(() => i.focus(), 50);
-  c.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const v = i.value; kit.closeSheet(); res(b.dataset.k === 'ok' ? v : null); };
-});
 /** 上方提示列：kit.bar('id', 'HTML', 'warn'|'info'|'ok')；kit.unbar('id') */
 kit.bar = (id, html, kind) => {
   let b = $('#bar_' + id);
