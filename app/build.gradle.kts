@@ -20,7 +20,7 @@ val ksPass = System.getenv("KEYSTORE_PASS")?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "com.androidkit.shell"
-    compileSdk = 37
+    compileSdk = 35
     defaultConfig {
         applicationId = brand["pkg"] as String
         minSdk = 30

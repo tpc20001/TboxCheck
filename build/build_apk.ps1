@@ -61,9 +61,9 @@ if (-not (Test-Path $sdkm)) {
     Remove-Item $z, $x -Recurse -Force -ErrorAction SilentlyContinue
 }
 $env:ANDROID_HOME = $sdk; $env:ANDROID_SDK_ROOT = $sdk
-$need = @('platforms;android-37', 'build-tools;35.0.0', 'platform-tools')
+$need = @('platforms;android-35', 'build-tools;35.0.0', 'platform-tools')
 $missing = @()
-if (-not (Test-Path (Join-Path $sdk 'platforms\android-37'))) { $missing += $need[0] }
+if (-not (Test-Path (Join-Path $sdk 'platforms\android-35'))) { $missing += $need[0] }
 if (-not (Test-Path (Join-Path $sdk 'build-tools\35.0.0'))) { $missing += $need[1] }
 if (-not (Test-Path (Join-Path $sdk 'platform-tools\adb.exe'))) { $missing += $need[2] }
 if ($missing.Count -gt 0) {
