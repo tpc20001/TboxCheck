@@ -111,7 +111,9 @@ setInterval(() => {
   const sc = scopeEl(); focusIn(sc === document.body ? $('#page') : sc);
 }, 300);
 // 外殼把旋鈕／滾輪轉成這個
-window.onRotate = s => { if (!crop && !emb) move(+s > 0 ? 1 : -1); };
+window.onRotate = s => { if (!crop && !emb) move((+s > 0) !== !!kit.cfg.get('rot_inv') ? 1 : -1); };
+kit.DEFAULTS.rot_inv = false;
+kit.SETTINGS.unshift({ sec: '旋鈕', k: 'rot_inv', label: '旋轉方向反過來', type: 'bool', help: '順轉時焦點卻往回跑，就打開這個' });
 // 返回鍵：裁切格子開著就先關掉
 const back0 = window.onBack;
 window.onBack = () => { if (emb) { embClose(); return true; } if (crop) { cropClose(); return true; } return back0 ? back0() : false; };
