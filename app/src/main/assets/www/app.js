@@ -22,6 +22,7 @@ window.APP = {
         kit.fit();
       }
     } catch (e) { kit.log.err('自動介面大小', e); }
+    loadState();
     setTimeout(kit.safe(autoSave, '自動存體檢資訊'), 4000);   // 不要 await：不能卡住開機
   },
 };
@@ -147,8 +148,16 @@ const TESTS = [
   ['tb_keys', '③', '按鍵測試'], ['tb_mic', '④', '麥克風'], ['tb_split', '⑤', '分割畫面'],
 ];
 const DONE = new Set();   // 測過的頁 → 分頁按鈕打勾
+// 測試結果存起來：盒子重開、App 被關掉也還在（「清除畫面」才會清）
+let stT = 0;
+function keep() { clearTimeout(stT); stT = setTimeout(() => kit.data.set('tb_state', { done: [...DONE], keys: KEYS.slice(0, 300), ksum: [...KSUM], guide: GUIDE, mic: MIC, split: SPLIT }), 1500); }
+function loadState() {
+  const d = kit.data.get('tb_state', null); if (!d) return;
+  (d.done || []).forEach(x => DONE.add(x)); KEYS.push(...(d.keys || [])); (d.ksum || []).forEach(([k, v]) => KSUM.set(k, v));
+  GUIDE.push(...(d.guide || [])); MIC.push(...(d.mic || [])); SPLIT.push(...(d.split || []));
+}
 function done(id) {
-  if (DONE.has(id)) return; DONE.add(id);
+  if (DONE.has(id)) return; DONE.add(id); keep();
   const b = $(`.tb-strip [data-go="${id}"]`); if (b) b.classList.add('ok');
 }
 function strip(cur) {
@@ -167,11 +176,16 @@ kit.page({
     el.innerHTML = strip('home') + `<div class="tb-cols">
       <div class="card hero"><b>${esc(kit.brand.title)}　<small class="mut">${esc(kit.uiVer)}${N ? '・S' + call('shell') : '（預覽）'}${i ? `・${d.realW}×${d.realH}・${d.dpi} dpi・Android ${esc(s.android)}` : ''}</small></b>
         <ol class="tb-ol"><li>① 系統資訊：拍照</li><li>② 裁切：一般、全螢幕各拍一張</li><li>③ 按鍵：按 🧭 引導測試，照指示做</li><li>④ 麥克風：音量 → 語音辨識</li><li>⑤ 分割：左 YouTube｜右 地圖</li></ol>
-        <div class="row tb-big"><button class="btn pri" data-act="tb_report">📦 全部存成一份報告</button></div><div id="hmMsg" class="mut small"></div></div>
+        <div class="row tb-big"><button class="btn pri" data-act="tb_report">📦 全部存成一份報告</button><button class="btn" data-act="tb_reset">🗑 重新開始</button></div><div id="hmMsg" class="mut small"></div></div>
       <div class="card"><b>怎麼操作</b><p class="small">轉＝下一個／上一個（頭尾相接）　上下左右＝往那個方向　按下＝確定　返回＝上一頁<br>黃框＝目前選到的　字太小：下方「%」調大小　☁ 有新版會跳「⬇ 更新」</p></div></div>`;
   },
 });
 const MIC = [];
+kit.act('tb_reset', async () => {
+  if (!await kit.ask('清掉全部測試結果？', '按鍵紀錄、對照表、麥克風、分割畫面的結果和打勾都會清掉（LOG 不會）。', '清掉')) return;
+  [KEYS, GUIDE, MIC, SPLIT].forEach(a => { a.length = 0; }); KSUM.clear(); DONE.clear(); keep();
+  kit.log.w('測試結果清掉了，重新開始'); kit.redraw();
+});
 kit.act('tb_report', () => {
   if (!N) return preview();
   const p = save('report', [`Tbox 體檢報告 ${new Date().toLocaleString('zh-TW')}　畫面 ${kit.uiVer}`,
@@ -323,7 +337,7 @@ function drawKeys() {
 window.onKeyRaw = s => {
   try {
     const o = JSON.parse(s), line = keyLine(o);
-    sumKey(o); guideHit(o);
+    sumKey(o); guideHit(o); keep();
     KEYS.unshift(line); if (KEYS.length > 1000) KEYS.pop();
     kit.log.w('🔑 ' + line);
     drawKeys();
@@ -375,7 +389,7 @@ function guideNext() {
 }
 function guideEnd() {
   call('keyCaptureStop');
-  GUIDE.length = 0; GUIDE.push(...G.res); G = null;
+  GUIDE.length = 0; GUIDE.push(...G.res); G = null; keep();
   kit.log.w('🧭 引導測試完成\n' + guideText()); done('tb_keys');
   drawGuide(); drawLock();
 }
@@ -397,7 +411,7 @@ kit.act('tb_guide', () => {
   drawGuide();
 });
 kit.act('tb_lock', () => { if (!N) return preview(); call('keyCapture', 10000, 30000); drawLock(); });
-kit.act('tb_keys_clear', () => { KEYS.length = 0; KSUM.clear(); drawKeys(); });
+kit.act('tb_keys_clear', () => { KEYS.length = 0; KSUM.clear(); GUIDE.length = 0; drawKeys(); drawGuide(); keep(); });
 kit.act('tb_keys_save', () => { if (!N) return preview(); const p = save('keys', KEYS.slice().reverse().join('\n')); kit.toast(p ? '已存到 ' + p : '存檔失敗', 4000); });
 
 // =====================================================================
@@ -406,7 +420,7 @@ kit.act('tb_keys_save', () => { if (!N) return preview(); const p = save('keys',
 let micPending = null, micChain = false;
 const bar = f => { const n = Math.max(0, Math.min(30, Math.round((+f || 0) * 30))); return '█'.repeat(n) + '░'.repeat(30 - n); };
 const micSt = t => txt('tmSt', t), micRes = t => txt('tmRes', t);
-const micLog = m => { done('tb_mic'); MIC.unshift(new Date().toLocaleTimeString('zh-TW', { hour12: false }) + ' ' + m); if (MIC.length > 30) MIC.pop(); kit.log.w('🎤 ' + m); txt('tmHist', MIC.slice(0, 8).join('\n')); };
+const micLog = m => { done('tb_mic'); keep(); MIC.unshift(new Date().toLocaleTimeString('zh-TW', { hour12: false }) + ' ' + m); if (MIC.length > 30) MIC.pop(); kit.log.w('🎤 ' + m); txt('tmHist', MIC.slice(0, 8).join('\n')); };
 function needMic(fn) {
   if (!N) return preview();
   if (call('micPerm')) fn();
@@ -461,7 +475,7 @@ kit.act('tb_speech_ui', () => { if (!N) return preview(); micSt('打開 Google �
 // =====================================================================
 const SPLIT = [];
 window.onSplit = s => {
-  done('tb_split');
+  done('tb_split'); keep();
   SPLIT.unshift(new Date().toLocaleTimeString('zh-TW', { hour12: false }) + '　' + s); if (SPLIT.length > 20) SPLIT.pop();
   txt('tsLog', SPLIT.slice(0, 8).join('\n'));
 };
