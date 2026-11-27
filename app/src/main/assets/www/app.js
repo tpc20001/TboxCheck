@@ -172,10 +172,10 @@ kit.act('tb_ans', a => {
 const ansText = () => Object.entries(ANS).map(([k, v]) => `${k}：${v}`).join('\n');
 // 測試結果存起來：盒子重開、App 被關掉也還在（首頁「🗑 重新開始」才會清）
 let stT = 0;
-function keep() { clearTimeout(stT); stT = setTimeout(() => kit.data.set('tb_state', { done: [...DONE], keys: KEYS.slice(0, 300), ksum: [...KSUM], guide: GUIDE, mic: MIC, split: SPLIT, ans: ANS }), 1500); }
+function keep() { clearTimeout(stT); stT = setTimeout(() => kit.data.set('tb_state', { done: [...DONE], keys: KEYS.slice(0, 300), guide: GUIDE, mic: MIC, split: SPLIT, ans: ANS }), 1500); }
 function loadState() {
   const d = kit.data.get('tb_state', null); if (!d) return;
-  (d.done || []).forEach(x => DONE.add(x)); KEYS.push(...(d.keys || [])); (d.ksum || []).forEach(([k, v]) => KSUM.set(k, v));
+  (d.done || []).forEach(x => DONE.add(x)); KEYS.push(...(d.keys || []));
   GUIDE.push(...(d.guide || [])); MIC.push(...(d.mic || [])); SPLIT.push(...(d.split || [])); Object.assign(ANS, d.ans || {});
 }
 function done(id) {
@@ -208,14 +208,14 @@ kit.page({
 const MIC = [];
 kit.act('tb_reset', async () => {
   if (!await kit.ask('清掉全部測試結果？', '按鍵紀錄、對照表、麥克風、分割畫面的結果和打勾都會清掉（LOG 不會）。', '清掉')) return;
-  [KEYS, GUIDE, MIC, SPLIT].forEach(a => { a.length = 0; }); KSUM.clear(); DONE.clear(); for (const k in ANS) delete ANS[k]; keep();
+  [KEYS, GUIDE, MIC, SPLIT].forEach(a => { a.length = 0; }); DONE.clear(); for (const k in ANS) delete ANS[k]; keep();
   kit.log.w('測試結果清掉了，重新開始'); kit.redraw();
 });
 function report() {
   return save('report', [`Tbox 體檢報告 ${new Date().toLocaleString('zh-TW')}　畫面 ${kit.uiVer}`,
     '== 你的判斷 ==', ansText() || '（沒按）', '== 效能（存報告當下）==', JSON.stringify(kit.perf.cur),
     '== 系統資訊 ==', infoText(getInfo()), '== 麥克風 ==', MIC.join('\n') || '（沒測）',
-    '== 分割畫面 ==', SPLIT.slice().reverse().join('\n') || '（沒測）', '== 引導測試結論 ==', verdict() || '（沒測）', '== 引導測試（實體動作 → 代碼）==', guideText() || '（沒測）', '== 按鍵對照（自動整理）==', sumText() || '（沒測）', '== 按鍵（舊→新）==', KEYS.slice().reverse().join('\n') || '（沒測）'].join('\n\n'));
+    '== 分割畫面 ==', SPLIT.slice().reverse().join('\n') || '（沒測）', '== 引導測試結論 ==', verdict() || '（沒測）', '== 引導測試（實體動作 → 代碼）==', guideText() || '（沒測）', '== 按鍵（舊→新）==', KEYS.slice().reverse().join('\n') || '（沒測）'].join('\n\n'));
 }
 kit.act('tb_report', () => { if (!N) return preview(); const p = report(); txt('hmMsg', p ? '已存到 ' + p + '（傳給 Claude 就好）' : '存檔失敗'); });
 
@@ -324,15 +324,6 @@ kit.act('tb_crop_open', () => cropOpen());
 // ③ 按鍵測試：外殼把每個事件送到 onKeyRaw
 // =====================================================================
 const KEYS = [];   // 最新的在前面
-const KSUM = new Map();   // 收到過的每一種按鍵／旋鈕動作 → 次數（自動整理成對照表）
-function sumKey(o) {
-  const k = o.kind === 'key' ? `鍵 ${o.code}` : o.kind + (o.scroll ? (o.scroll > 0 ? ' 旋轉+' : ' 旋轉-') : o.vscroll ? (o.vscroll > 0 ? ' 滾輪上' : ' 滾輪下') : ' ' + o.action);
-  if (o.kind === 'key' && o.action !== 'down') return;
-  if (/MOVE/.test(o.action)) return;
-  const r = KSUM.get(k) || { name: o.kind === 'key' ? o.name : ({ rotary: '旋鈕', cursor: '游標', touch: '觸控' }[o.kind] || o.kind), n: 0, long: 0, src: o.src, dev: o.dev, scan: o.scan };
-  r.n++; if (o.long) r.long++; KSUM.set(k, r);
-}
-const sumText = () => [...KSUM].map(([k, r]) => `${k}　${r.name}${r.scan != null ? ' scan=' + r.scan : ''}　×${r.n}${r.long ? '（長按 ' + r.long + '）' : ''}　${r.src} ${r.dev}`).join('\n');
 function keyLine(o) {
   const t = new Date(o.t || Date.now());
   const ts = `${p2(t.getHours())}:${p2(t.getMinutes())}:${p2(t.getSeconds())}.${String(t.getMilliseconds()).padStart(3, '0')}`;
@@ -352,12 +343,11 @@ function keyLine(o) {
 function drawKeys() {
   txt('tkLog', KEYS.slice(0, 20).join('\n') || '（還沒收到。轉一下旋鈕、推上下左右、按方向盤上的鍵試試）');
   txt('tkCount', `共 ${KEYS.length} 筆`);
-  const t = $('#tkSum'); if (t) t.innerHTML = [...KSUM].map(([k, r]) => `<tr><td>${esc(k)}</td><td>${esc(r.name)}</td><td>${r.scan != null ? r.scan : ''}</td><td>×${r.n}${r.long ? `（長按 ${r.long}）` : ''}</td><td class="mut">${esc(r.dev)}</td></tr>`).join('') || '<tr><td class="mut">還沒有</td></tr>';
 }
 window.onKeyRaw = s => {
   try {
     const o = JSON.parse(s), line = keyLine(o);
-    sumKey(o); guideHit(o); keep();
+    guideHit(o); keep();
     KEYS.unshift(line); if (KEYS.length > 1000) KEYS.pop();
     kit.log.w('🔑 ' + line);
     drawKeys();
@@ -369,8 +359,7 @@ kit.page({
     el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_guide">🧭 引導測試（自動對照）</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><span id="tkCount" class="mut small"></span></div>
       <div id="tkGuide"></div>
       <p class="small mut">推薦 🧭 引導測試：照畫面一步一步做（約 1–2 分鐘，中間按鍵不會動到畫面），做完自動變成「實體動作 → 代碼」對照表，報告裡也有。</p>
-      <div class="tb-cols tb-wide"><pre id="tkLog" class="tb-log"></pre>
-      <div class="card"><b>收到過的按鍵（自動整理，按下才算）</b><table class="tb-tbl"><tbody id="tkSum"></tbody></table></div></div>`;
+      <pre id="tkLog" class="tb-log"></pre>`;
     drawKeys(); drawGuide();
   },
 });
@@ -444,7 +433,7 @@ kit.act('tb_guide', () => {
   kit.log.w('🧭 引導測試開始');
   drawGuide();
 });
-kit.act('tb_keys_clear', () => { KEYS.length = 0; KSUM.clear(); GUIDE.length = 0; drawKeys(); drawGuide(); keep(); });
+kit.act('tb_keys_clear', () => { KEYS.length = 0; GUIDE.length = 0; drawKeys(); drawGuide(); keep(); });
 
 // =====================================================================
 // ④ 麥克風：語音辨識、Google 介面辨識、收音音量
@@ -495,15 +484,13 @@ window.onMicLevel = s => {
 kit.page({
   id: 'tb_mic', title: '④ 麥克風', icon: '④',
   render(el) {
-    el.innerHTML = strip('tb_mic') + `<div class="row tb-big"><button class="btn pri" data-act="tb_mic_all">▶ 一鍵測試（音量 → 語音）</button><button class="btn" data-act="tb_level">🔊 只測音量</button><button class="btn" data-act="tb_speech">🎤 只測語音</button><button class="btn" data-act="tb_speech_ui">Google 介面</button></div>
+    el.innerHTML = strip('tb_mic') + `<div class="row tb-big"><button class="btn pri" data-act="tb_mic_all">▶ 一鍵測試（音量 → 語音）</button><button class="btn" data-act="tb_speech_ui">Google 語音介面</button></div>
       <div class="card"><div id="tmSt" class="tb-st">按「一鍵測試」：先收音 4 秒看音量，接著自動開始語音辨識。</div><div id="tmRes" class="tb-res"></div></div>
       <div class="card">${ask('麥克風・辨識', '語音辨識認得對嗎？', ['對', '部分對', '錯', '沒反應'])}${ask('麥克風・音量', '音量條有跟著說話動？', ['有', '很小', '沒有'])}</div>
       <pre id="tmHist" class="tb-log small">${esc(MIC.slice(0, 8).join('\n'))}</pre>`;
   },
 });
 kit.act('tb_mic_all', () => needMic(() => { micChain = true; micRes(''); micSt('第 1 步：收音 4 秒，請說話或拍手…'); call('micLevel', 4); }));
-kit.act('tb_level', () => needMic(() => { micRes(''); micSt('收音中 5 秒，請說話或拍手…'); call('micLevel', 5); }));
-kit.act('tb_speech', () => needMic(() => { micRes(''); micSt('準備中…'); call('speechStart', 'zh-TW'); }));
 kit.act('tb_speech_ui', () => { if (!N) return preview(); micSt('打開 Google 語音介面…'); call('speechUi', 'zh-TW'); });
 
 // =====================================================================
@@ -526,7 +513,7 @@ kit.page({
       ${row(b('youtube|maps|am', '② am 指令'), '分割・方法二', ['並排了', '只開一個全螢幕', '打不開'])}
       ${row('<button class="btn" data-act="tb_embed">③ App 內嵌網頁版</button>', '分割・方法三', ['順', '有點卡', '不能播'])}
       ${row('<button class="btn" data-act="tb_split_adj">④ 相鄰分割（實驗）</button>', '分割・相鄰', ['並排了', '沒反應'])}
-      <div class="tb-m">${ask('分割・旋鈕', '並排時旋鈕能在兩邊切換？', ['可以', '只能動一邊', '沒試'])}<div class="row"><button class="btn sm" data-act="tb_open" data-arg="youtube">只開 YouTube</button><button class="btn sm" data-act="tb_open" data-arg="maps">只開地圖</button></div></div>
+      <div class="tb-m">${ask('分割・旋鈕', '並排時旋鈕能在兩邊切換？', ['可以', '只能動一邊', '沒試'])}</div>
       </div><pre id="tsLog" class="tb-log small">${esc(SPLIT.slice(0, 8).join('\n'))}</pre>`;
   },
 });
@@ -545,7 +532,6 @@ kit.act('tb_embed', () => {
   window.onSplit('方法三：App 內嵌網頁版（左 YouTube 嵌入、右 Google 地圖嵌入）已打開，請看能不能播、順不順');
 });
 kit.act('tb_split_adj', () => { if (!N) return preview(); call('launchApp', 'youtube', 'adjacent'); });
-kit.act('tb_open', a => { if (!N) return preview(); call('launchApp', a, 'full'); });
 
 // =====================================================================
 // 說明、📡 遠端網頁

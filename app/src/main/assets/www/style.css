@@ -140,7 +140,6 @@ button:focus,[data-go]:focus,[data-act]:focus,input:focus,select:focus,textarea:
 #tbCrop i.e-r{background:#6e640a}
 #tbCrop::after{content:'';position:absolute;inset:0;border-top:4px solid #f00;border-bottom:4px solid #0f0;border-left:4px solid #00f;border-right:4px solid #ff0;pointer-events:none}
 .tb-cl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.85);color:#fff;font:700 min(1.6vw,5vh)/1.5 sans-serif;padding:.6em 1.2em;border-radius:12px;text-align:center;pointer-events:none;white-space:nowrap}
-@media (min-width:700px){.tb-wide{grid-template-columns:minmax(0,3fr) minmax(280px,2fr)}}
 .tb-tbl{width:100%;border-collapse:collapse;font-size:13px}.tb-tbl td{padding:3px 6px;border-bottom:1px solid var(--line)}
 .tb-chips{margin-bottom:8px}.tb-chips .tag{font-size:14px;padding:4px 10px}
 #page [tabindex],#page button,#page select,#page input{scroll-margin-top:84px;scroll-margin-bottom:48px}
