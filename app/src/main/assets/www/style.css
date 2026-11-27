@@ -141,7 +141,7 @@ button:focus,[data-go]:focus,[data-act]:focus,input:focus,select:focus,textarea:
 .tb-verdict{font:600 15px/1.6 var(--font);margin:6px 0;white-space:pre-wrap}
 .tb-q{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}.tb-q span{flex:0 1 auto;margin-right:4px}.tb-q:first-child{border-top:0}
 .tb-m{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.tb-m .tb-q{border:0}
-.tb-log:empty{display:none}
+.tb-log:empty,.tb-res:empty{display:none}
 .tb-pin{font-size:20px;letter-spacing:.15em;color:var(--acc)}
 .tb-pg{height:6px;border-radius:9px;background:var(--surf2);overflow:hidden;margin:6px 0}.tb-pg i{display:block;height:100%;background:var(--acc);transition:width .3s}
 @media (max-width:1000px){.tb-tab{font-size:14px;padding:7px 10px}.tb-strip{gap:5px}}
