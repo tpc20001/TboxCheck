@@ -144,7 +144,7 @@ kit.sheet = (...a) => {
   setTimeout(() => {
     if ($('#sheet').hidden || $('#sheet').contains(document.activeElement)) return;
     const l = focusables($('#sheet'));
-    focusEl(l.find(x => x.classList.contains('pri')) || l[0]);
+    focusEl(l.find(x => x.classList.contains('on')) || l.find(x => x.classList.contains('pri')) || l[0]);   // 選目前的值或主要按鈕
   }, 60);
   return c;
 };
