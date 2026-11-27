@@ -164,6 +164,7 @@ const ANS = {};
 const ask = (k, q, opts) => `<div class="tb-q"><span>${esc(q)}</span>${opts.map(o => `<button class="btn sm ${ANS[k] === o ? 'pri' : ''}" data-act="tb_ans" data-arg="${esc(k + '|' + o)}">${esc(o)}</button>`).join('')}</div>`;
 kit.act('tb_ans', a => {
   const [k, v] = a.split('|'); ANS[k] = v; keep(); kit.log.w(`你的判斷：${k} → ${v}`);
+  const t = { 裁切: 'tb_crop', 麥克風: 'tb_mic', 分割: 'tb_split' }[k.split('・')[0]]; if (t) done(t);   // 回答了也算測過
   $$(`[data-act="tb_ans"]`).forEach(b => { if (b.dataset.arg.startsWith(k + '|')) b.classList.toggle('pri', b.dataset.arg === a); });
 });
 const ansText = () => Object.entries(ANS).map(([k, v]) => `${k}：${v}`).join('\n');
