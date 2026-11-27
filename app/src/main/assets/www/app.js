@@ -173,11 +173,13 @@ kit.page({
   id: 'home', title: '首頁', icon: '🏠',
   render(el) {
     const i = getInfo(), d = (i && i.display) || {}, s = (i && i.system) || {};
+    const n = TESTS.slice(1).filter(t => DONE.has(t[0])).length;
     el.innerHTML = strip('home') + `<div class="tb-cols">
-      <div class="card hero"><b>${esc(kit.brand.title)}　<span class="tag ${DONE.size >= 5 ? 'ok' : ''}">已測 ${TESTS.slice(1).filter(t => DONE.has(t[0])).length}／5</span><small class="mut">${esc(kit.uiVer)}${N ? '・S' + call('shell') : '（預覽）'}${i ? `・${d.realW}×${d.realH}・${d.dpi} dpi・Android ${esc(s.android)}` : ''}</small></b>
-        <ol class="tb-ol"><li>① 系統資訊：拍照</li><li>② 裁切：一般、全螢幕各拍一張</li><li>③ 按鍵：按 🧭 引導測試，照指示做</li><li>④ 麥克風：音量 → 語音辨識</li><li>⑤ 分割：左 YouTube｜右 地圖</li></ol>
-        <div class="row tb-big"><button class="btn pri" data-act="tb_report">📦 全部存成一份報告</button><button class="btn" data-act="tb_reset">🗑 重新開始</button></div><div id="hmMsg" class="mut small"></div></div>
-      <div class="card"><b>怎麼操作</b><p class="small">轉＝下一個／上一個（頭尾相接）　上下左右＝往那個方向　按下＝確定　返回＝上一頁<br>黃框＝目前選到的　字太小：下方「%」調大小　☁ 有新版會跳「⬇ 更新」</p></div></div>`;
+      <div class="card hero"><b>${esc(kit.brand.title)}</b> <span class="tag ${n >= 5 ? 'ok' : ''}">已測 ${n}／5</span>
+        <p class="mut small">${esc(kit.uiVer)}${N ? '・外殼 S' + call('shell') : '（預覽）'}${i ? `<br>${d.realW}×${d.realH}・${d.dpi} dpi・Android ${esc(s.android)}` : ''}</p>
+        <div class="row"><button class="btn pri" data-act="tb_report">📦 存成一份報告</button><button class="btn" data-act="tb_reset">🗑 重新開始</button></div><div id="hmMsg" class="mut small"></div></div>
+      <div class="card"><b>測試順序</b><ol class="tb-ol"><li>① 系統資訊：拍照</li><li>② 裁切：一般、全螢幕各拍一張</li><li>③ 按鍵：🧭 引導測試，照指示做</li><li>④ 麥克風：▶ 一鍵測試</li><li>⑤ 分割：三種方法都試</li></ol></div>
+      <div class="card"><b>怎麼操作</b><p class="small">轉＝下一個／上一個（頭尾相接）<br>上下左右＝往那個方向<br>按下＝確定　返回＝上一頁<br>黃框＝目前選到的<br>字太小：下方「%」調大小<br>☁ 有新版會跳「⬇ 更新」</p></div></div>`;
   },
 });
 const MIC = [];
