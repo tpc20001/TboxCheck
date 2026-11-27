@@ -152,7 +152,7 @@ kit.sheet = (...a) => {
 kit.closeSheet = () => {
   close0();
   const p = preSheet; preSheet = null;
-  setTimeout(() => { if (p && document.contains(p)) focusEl(p); else if (!document.contains(document.activeElement) || document.activeElement === document.body) focusIn($('#page')); }, 30);
+  setTimeout(() => { if (p && p !== document.body && document.contains(p)) focusEl(p); else if (!document.contains(document.activeElement) || document.activeElement === document.body) focusIn($('#page')); }, 30);
 };
 
 // =====================================================================

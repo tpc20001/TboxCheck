@@ -250,7 +250,7 @@ else:
                 s0 = pg.evaluate('document.activeElement.textContent')   # 反過來轉一格、再正常轉一格 → 要回到原處
                 pg.evaluate("kit.cfg.set('rot_inv', true)"); pg.evaluate('onRotate("1")')
                 pg.evaluate("kit.cfg.set('rot_inv', false)"); b = pg.evaluate('onRotate("1"), document.activeElement.textContent')
-                ok('「旋轉方向反過來」有作用') if b == s0 else bad('「旋轉方向反過來」沒作用')
+                ok('「旋轉方向反過來」有作用') if b == s0 else bad(f'「旋轉方向反過來」沒作用（{s0!r} → {b!r}）')
                 pg.evaluate('kit.cfg.set("zoom", 130); kit.fit()')
                 pg.set_viewport_size({'width': 260, 'height': 460}); pg.wait_for_timeout(200)
                 pg.wait_for_timeout(300); z = pg.evaluate('kit.ZM')
