@@ -200,7 +200,21 @@ object Tbox {
             pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName ?: "?"
         } catch (_: Exception) { "?" })
         o.put("apps", try { JSONArray(Sys.apps(c)) } catch (_: Exception) { JSONArray() })
+        o.put("thermal", thermal())
         return o.toString()
+    }
+
+    /** 溫度感測器（/sys/class/thermal；系統不讓讀就是空的） */
+    private fun thermal(): JSONArray {
+        val a = JSONArray()
+        try {
+            java.io.File("/sys/class/thermal").listFiles()?.filter { it.name.startsWith("thermal_zone") }?.sortedBy { it.name.removePrefix("thermal_zone").toIntOrNull() ?: 0 }?.forEach {
+                val t = runCatching { java.io.File(it, "temp").readText().trim().toDouble() }.getOrNull() ?: return@forEach
+                val name = runCatching { java.io.File(it, "type").readText().trim() }.getOrDefault(it.name)
+                a.put(JSONObject().put("name", name).put("c", if (t > 1000) t / 1000 else t))
+            }
+        } catch (_: Exception) {}
+        return a
     }
 
     fun audioName(x: AudioDeviceInfo): String {

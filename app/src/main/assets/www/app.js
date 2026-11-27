@@ -221,6 +221,7 @@ function infoCards(i) {
         .concat((au.inputs || []).map((x, n) => ['收音 ' + (n + 1), x])))}
       <b>常用 App</b>${kvs((i.known || []).map(a => [a.name, a.ver || '沒有']))}
       <b>目前桌面</b><p class="small">${esc(i.home)}</p></div>
+    <div class="card" tabindex="0"><b>溫度感測（${(i.thermal || []).length}）</b>${(i.thermal || []).length ? kvs(i.thermal.slice().sort((x, y) => y.c - x.c).map(t => [t.name, t.c.toFixed(1) + ' °C' + (t.c >= 70 ? ' ⚠' : '')])) : '<p class="mut small">系統不讓 App 讀</p>'}</div>
     <div class="card" tabindex="0"><b>輸入裝置</b>${(i.inputs || []).map(x => `<div class="small">• ${esc(x.name)}${x.virtual ? '（虛擬）' : ''}<br><span class="mut">　${esc(x.src)}　vid=${x.vid} pid=${x.pid}</span></div>`).join('') || '<p class="mut">沒有</p>'}</div>
     <div class="card" tabindex="0"><b>可以開的 App（${(i.apps || []).length}）</b>${(i.apps || []).map(a => `<div class="small">• ${esc(a.name)}　<span class="mut">${esc(a.pkg)}</span></div>`).join('')}</div>
   </div>`;
