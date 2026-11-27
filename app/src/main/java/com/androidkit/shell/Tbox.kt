@@ -314,7 +314,7 @@ object Tbox {
         Host.main.post {
             try {
                 if (!SpeechRecognizer.isRecognitionAvailable(c)) {
-                    sp("error", "msg" to "這台盒子沒有可用的語音辨識服務，改按「用 Google 介面辨識」試試")
+                    sp("error", "msg" to "這台盒子沒有可用的語音辨識服務")
                 } else {
                     val r = sr ?: SpeechRecognizer.createSpeechRecognizer(c).also { sr = it }
                     r.setRecognitionListener(object : RecognitionListener {
@@ -336,8 +336,6 @@ object Tbox {
             }
         }
     }
-
-    fun speechStop() { Host.main.post { try { sr?.stopListening() } catch (_: Exception) {} } }
 
     private fun speechErr(code: Int): String = when (code) {
         SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "網路逾時"

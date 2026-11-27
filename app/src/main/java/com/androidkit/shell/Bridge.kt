@@ -208,7 +208,6 @@ class Bridge {
     @JavascriptInterface fun askMic() { onAct { it.askMic() } }
     /** 語音辨識 → onSpeech {type: ready/begin/rms/end/partial/result/error} */
     @JavascriptInterface fun speechStart(lang: String) = Tbox.speechStart(lang)
-    @JavascriptInterface fun speechStop() = Tbox.speechStop()
     @JavascriptInterface fun speechUi(lang: String) { onAct { it.speechUi(lang) } }
     /** 收音音量測試 → onMicLevel {peak, dev, done, err} */
     @JavascriptInterface fun micLevel(sec: Int) = Tbox.micLevel(sec)
