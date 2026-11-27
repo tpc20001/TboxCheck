@@ -157,6 +157,7 @@ function loadState() {
 function done(id) {
   if (DONE.has(id)) return; DONE.add(id); keep();
   const b = $(`.tb-strip [data-go="${id}"]`); if (b) b.classList.add('ok');
+  if (TESTS.slice(1).every(t => DONE.has(t[0]))) setTimeout(() => { const p = report(); kit.toast(p ? '🎉 五項都測完了，報告已存到 ' + p : '🎉 五項都測完了', 6000); }, 3000);
 }
 function strip(cur) {
   return `<div class="tb-strip">${TESTS.map(([id, ic, n]) => `<button class="btn tb-tab ${id === cur ? 'on' : ''} ${DONE.has(id) ? 'ok' : ''}" data-go="${id}"${id === cur ? ' data-cur="1"' : ''}>${ic} ${n}</button>`).join('')}<button class="btn tb-tab danger" data-act="tb_exit">✕ 退出回原廠</button></div>`;
@@ -172,7 +173,7 @@ kit.page({
   render(el) {
     const i = getInfo(), d = (i && i.display) || {}, s = (i && i.system) || {};
     el.innerHTML = strip('home') + `<div class="tb-cols">
-      <div class="card hero"><b>${esc(kit.brand.title)}　<small class="mut">${esc(kit.uiVer)}${N ? '・S' + call('shell') : '（預覽）'}${i ? `・${d.realW}×${d.realH}・${d.dpi} dpi・Android ${esc(s.android)}` : ''}</small></b>
+      <div class="card hero"><b>${esc(kit.brand.title)}　<span class="tag ${DONE.size >= 5 ? 'ok' : ''}">已測 ${TESTS.slice(1).filter(t => DONE.has(t[0])).length}／5</span><small class="mut">${esc(kit.uiVer)}${N ? '・S' + call('shell') : '（預覽）'}${i ? `・${d.realW}×${d.realH}・${d.dpi} dpi・Android ${esc(s.android)}` : ''}</small></b>
         <ol class="tb-ol"><li>① 系統資訊：拍照</li><li>② 裁切：一般、全螢幕各拍一張</li><li>③ 按鍵：按 🧭 引導測試，照指示做</li><li>④ 麥克風：音量 → 語音辨識</li><li>⑤ 分割：左 YouTube｜右 地圖</li></ol>
         <div class="row tb-big"><button class="btn pri" data-act="tb_report">📦 全部存成一份報告</button><button class="btn" data-act="tb_reset">🗑 重新開始</button></div><div id="hmMsg" class="mut small"></div></div>
       <div class="card"><b>怎麼操作</b><p class="small">轉＝下一個／上一個（頭尾相接）　上下左右＝往那個方向　按下＝確定　返回＝上一頁<br>黃框＝目前選到的　字太小：下方「%」調大小　☁ 有新版會跳「⬇ 更新」</p></div></div>`;
@@ -184,13 +185,12 @@ kit.act('tb_reset', async () => {
   [KEYS, GUIDE, MIC, SPLIT].forEach(a => { a.length = 0; }); KSUM.clear(); DONE.clear(); keep();
   kit.log.w('測試結果清掉了，重新開始'); kit.redraw();
 });
-kit.act('tb_report', () => {
-  if (!N) return preview();
-  const p = save('report', [`Tbox 體檢報告 ${new Date().toLocaleString('zh-TW')}　畫面 ${kit.uiVer}`,
+function report() {
+  return save('report', [`Tbox 體檢報告 ${new Date().toLocaleString('zh-TW')}　畫面 ${kit.uiVer}`,
     '== 系統資訊 ==', infoText(getInfo()), '== 麥克風 ==', MIC.join('\n') || '（沒測）',
     '== 分割畫面 ==', SPLIT.slice().reverse().join('\n') || '（沒測）', '== 引導測試（實體動作 → 代碼）==', guideText() || '（沒測）', '== 按鍵對照（自動整理）==', sumText() || '（沒測）', '== 按鍵（舊→新）==', KEYS.slice().reverse().join('\n') || '（沒測）'].join('\n\n'));
-  txt('hmMsg', p ? '已存到 ' + p + '（傳給 Claude 就好）' : '存檔失敗');
-});
+}
+kit.act('tb_report', () => { if (!N) return preview(); const p = report(); txt('hmMsg', p ? '已存到 ' + p + '（傳給 Claude 就好）' : '存檔失敗'); });
 
 // =====================================================================
 // ① 系統資訊
