@@ -517,9 +517,9 @@ kit.remote.home = async () => {
       { title: 'Android', value: s.android || '—', sub: s.model || '' },
       { title: '按鍵紀錄', value: String(KEYS.length), sub: '筆' },
     ],
-    buttons: [{ label: '💾 按鍵紀錄存到手機下載資料夾', act: 'keys_save' }],
+    buttons: [{ label: '📦 存成一份報告', act: 'report' }],
   };
 };
-kit.remote.homeAct = async act => (act === 'keys_save' ? (save('keys', KEYS.slice().reverse().join('\n')) || '存檔失敗') : '');
+kit.remote.homeAct = async () => report() || '存檔失敗';
 kit.remote.api('tbox', async () => ({ ok: true, info: getInfo(), keys: KEYS.slice(0, 60), split: SPLIT.slice(0, 10), guide: G ? `進行中：第 ${G.i + 1} 步 ${STEPS[G.i]}` : guideText(), mic: MIC.slice(0, 10) }));
 })();
