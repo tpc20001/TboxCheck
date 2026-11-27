@@ -161,7 +161,7 @@ kit.page({
     const i = getInfo(), d = (i && i.display) || {}, s = (i && i.system) || {};
     el.innerHTML = strip('home') + `<div class="tb-cols">
       <div class="card hero"><b>${esc(kit.brand.title)}　<small class="mut">${esc(kit.uiVer)}${N ? '・S' + call('shell') : '（預覽）'}${i ? `・${d.realW}×${d.realH}・${d.dpi} dpi・Android ${esc(s.android)}` : ''}</small></b>
-        <ol class="tb-ol"><li>① 系統資訊：拍照</li><li>② 裁切：一般、全螢幕各拍一張</li><li>③ 按鍵：先 🔒 鎖定，再照順序做</li><li>④ 麥克風：音量 → 語音辨識</li><li>⑤ 分割：左 YouTube｜右 地圖</li></ol>
+        <ol class="tb-ol"><li>① 系統資訊：拍照</li><li>② 裁切：一般、全螢幕各拍一張</li><li>③ 按鍵：按 🧭 引導測試，照指示做</li><li>④ 麥克風：音量 → 語音辨識</li><li>⑤ 分割：左 YouTube｜右 地圖</li></ol>
         <div class="row tb-big"><button class="btn pri" data-act="tb_report">📦 全部存成一份報告</button></div><div id="hmMsg" class="mut small"></div></div>
       <div class="card"><b>怎麼操作</b><p class="small">轉＝下一個／上一個（頭尾相接）　上下左右＝往那個方向　按下＝確定　返回＝上一頁<br>黃框＝目前選到的　字太小：下方「%」調大小　☁ 有新版會跳「⬇ 更新」</p></div></div>`;
   },
@@ -171,7 +171,7 @@ kit.act('tb_report', () => {
   if (!N) return preview();
   const p = save('report', [`Tbox 體檢報告 ${new Date().toLocaleString('zh-TW')}　畫面 ${kit.uiVer}`,
     '== 系統資訊 ==', infoText(getInfo()), '== 麥克風 ==', MIC.join('\n') || '（沒測）',
-    '== 分割畫面 ==', SPLIT.slice().reverse().join('\n') || '（沒測）', '== 按鍵對照（自動整理）==', sumText() || '（沒測）', '== 按鍵（舊→新）==', KEYS.slice().reverse().join('\n') || '（沒測）'].join('\n\n'));
+    '== 分割畫面 ==', SPLIT.slice().reverse().join('\n') || '（沒測）', '== 引導測試（實體動作 → 代碼）==', guideText() || '（沒測）', '== 按鍵對照（自動整理）==', sumText() || '（沒測）', '== 按鍵（舊→新）==', KEYS.slice().reverse().join('\n') || '（沒測）'].join('\n\n'));
   txt('hmMsg', p ? '已存到 ' + p + '（傳給 Claude 就好）' : '存檔失敗');
 });
 
@@ -318,7 +318,7 @@ function drawKeys() {
 window.onKeyRaw = s => {
   try {
     const o = JSON.parse(s), line = keyLine(o);
-    sumKey(o);
+    sumKey(o); guideHit(o);
     KEYS.unshift(line); if (KEYS.length > 1000) KEYS.pop();
     kit.log.w('🔑 ' + line);
     drawKeys();
@@ -334,15 +334,62 @@ function drawLock() {
 kit.page({
   id: 'tb_keys', title: '③ 按鍵測試', icon: '③',
   render(el) {
-    el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_lock">🔒 鎖定記錄 10 秒</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><button class="btn" data-act="tb_keys_save">💾 匯出到下載資料夾</button><span id="tkCount" class="mut small"></span></div>
-      <div id="tkLock" class="mut small"></div>
-      <p class="small mut">順序：順轉、逆轉、按下、長按、往上推、往下推、往左推、往右推、返回、主畫面鍵、方向盤上的每個鍵。每個動作做一次，停兩秒。畫面只顯示最新 20 筆，做幾個就拍一張。</p>
+    el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_guide">🧭 引導測試（自動對照）</button><button class="btn" data-act="tb_lock">🔒 鎖定記錄 10 秒</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><button class="btn" data-act="tb_keys_save">💾 匯出到下載資料夾</button><span id="tkCount" class="mut small"></span></div>
+      <div id="tkGuide"></div><div id="tkLock" class="mut small"></div>
+      <p class="small mut">推薦 🧭 引導測試：照畫面一步一步做（約 1–2 分鐘，中間按鍵不會動到畫面），做完自動變成「實體動作 → 代碼」對照表，報告裡也有。</p>
       <div class="tb-cols tb-wide"><pre id="tkLog" class="tb-log"></pre>
       <div class="card"><b>收到過的按鍵（自動整理，按下才算）</b><table class="tb-tbl"><tbody id="tkSum"></tbody></table></div></div>`;
-    drawKeys(); drawLock();
+    drawKeys(); drawLock(); drawGuide();
     clearInterval(lockT);
     lockT = setInterval(() => { if (kit.nav.cur !== 'tb_keys') { clearInterval(lockT); return; } drawLock(); }, 500);
   },
+});
+// ---------- 🧭 引導測試：一步一步叫你做某個動作，自動記下它送出什麼 → 實體動作對照表
+const STEPS = ['旋鈕順轉一格', '旋鈕逆轉一格', '旋鈕按一下', '旋鈕長按 2 秒', '旋鈕往上推', '旋鈕往下推', '旋鈕往左推', '旋鈕往右推',
+  '返回鍵', '主畫面（HOME）鍵', '方向盤：下一首', '方向盤：上一首', '方向盤：音量＋', '方向盤：音量－', '方向盤：語音鍵'];
+const STEP_WAIT = 7000;     // 這麼久沒動作就記「沒收到」、換下一步
+let G = null;               // { i, t, res: [{step, got[]}] }
+const GUIDE = [];           // 最後一次的結果
+function evName(o) {
+  if (o.kind === 'key') return `鍵 ${o.code} ${o.name.replace('KEYCODE_', '')}${o.long ? '（長按）' : ''}`;
+  return o.scroll ? `旋鈕 ${o.scroll > 0 ? '+' : '-'}` : o.vscroll ? `滾輪 ${o.vscroll > 0 ? '上' : '下'}` : `${o.kind} ${o.action}`;
+}
+function guideHit(o) {
+  if (!G || /MOVE|HOVER/.test(o.action) || (o.kind === 'key' && o.action === 'up')) return;
+  const r = G.res[G.i], n = evName(o);
+  if (!r.got.includes(n)) r.got.push(n);
+  if (!G.hit) { G.hit = Date.now(); setTimeout(guideNext, /長按/.test(r.step) ? 2600 : 1200); }
+  drawGuide();
+}
+function guideNext() {
+  if (!G) return;
+  G.i++; G.hit = 0; G.t = Date.now();
+  if (G.i >= STEPS.length) return guideEnd();
+  call('keyCapture', STEP_WAIT + 3000, 120000);
+  drawGuide();
+}
+function guideEnd() {
+  call('keyCaptureStop');
+  GUIDE.length = 0; GUIDE.push(...G.res); G = null;
+  kit.log.w('🧭 引導測試完成\n' + guideText());
+  drawGuide(); drawLock();
+}
+const guideText = () => GUIDE.map(r => `${r.step}　→　${r.got.join('、') || '沒收到'}`).join('\n');
+function drawGuide() {
+  const e = $('#tkGuide'); if (!e) return;
+  if (G) {
+    const left = Math.max(0, Math.ceil((G.t + STEP_WAIT - Date.now()) / 1000));
+    e.innerHTML = `<div class="card tb-guide"><small class="mut">第 ${G.i + 1}／${STEPS.length} 步　${G.hit ? '收到了…' : `${left} 秒內沒動作就跳過`}</small>
+      <div class="tb-ask">請：${esc(STEPS[G.i])}</div><div class="mut small">${esc(G.res[G.i].got.join('、'))}</div></div>`;
+  } else e.innerHTML = GUIDE.length ? `<div class="card"><b>🧭 引導測試結果</b><table class="tb-tbl"><tbody>${GUIDE.map(r => `<tr><td>${esc(r.step)}</td><td>${esc(r.got.join('、')) || '<span class="mut">沒收到</span>'}</td></tr>`).join('')}</tbody></table></div>` : '';
+}
+setInterval(() => { if (!G) return; if (!G.hit && Date.now() - G.t > STEP_WAIT) guideNext(); else drawGuide(); }, 500);
+kit.act('tb_guide', () => {
+  if (!N) return preview();
+  G = { i: 0, t: Date.now(), hit: 0, res: STEPS.map(step => ({ step, got: [] })) };
+  call('keyCapture', STEP_WAIT + 3000, 120000);
+  kit.log.w('🧭 引導測試開始');
+  drawGuide();
 });
 kit.act('tb_lock', () => { if (!N) return preview(); call('keyCapture', 10000, 30000); drawLock(); });
 kit.act('tb_keys_clear', () => { KEYS.length = 0; KSUM.clear(); drawKeys(); });

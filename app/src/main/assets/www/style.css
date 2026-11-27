@@ -162,3 +162,4 @@ button:focus,[data-go]:focus,[data-act]:focus,input:focus,select:focus,textarea:
 .tb-tbl{width:100%;border-collapse:collapse;font-size:13px}.tb-tbl td{padding:3px 6px;border-bottom:1px solid var(--line)}
 .tb-chips{margin-bottom:8px}.tb-chips .tag{font-size:14px;padding:4px 10px}
 #page [tabindex],#page button,#page select,#page input{scroll-margin-top:84px;scroll-margin-bottom:48px}
+.tb-guide{border:3px solid var(--acc);text-align:center}.tb-ask{font-size:30px;font-weight:800;margin:4px 0}
