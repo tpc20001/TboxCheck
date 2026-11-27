@@ -47,6 +47,7 @@ object Host {
         val w0 = MutableContextWrapper(base); wrap = w0
         val w = WebView(w0)
         w.setBackgroundColor(Color.parseColor("#16181d"))
+        w.setDefaultFocusHighlightEnabled(false)   // 不要系統的焦點反光（整個畫面一層白霧）；焦點由畫面自己的黃框表示
         w.settings.javaScriptEnabled = true
         w.settings.domStorageEnabled = true
         w.settings.allowFileAccess = true

@@ -99,7 +99,11 @@ document.addEventListener('keydown', e => {
     }
     if (typing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
     if (ae.tagName === 'SELECT') return;
-    e.preventDefault(); spatial(e.key.slice(5)); return;
+    e.preventDefault();
+    // 這台盒子轉旋鈕送的是「左／右」鍵 → 當成轉（一個一個走）；推旋鈕走 onPush（往那個方向）
+    if (kit.cfg.get('lr_rot') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) move((e.key === 'ArrowRight') !== !!kit.cfg.get('rot_inv') ? 1 : -1);
+    else spatial(e.key.slice(5));
+    return;
   }
   if (e.key === 'Tab') { e.preventDefault(); move(e.shiftKey ? -1 : 1); return; }
   if (e.key === 'Enter' && ae.tagName === 'INPUT' && ae.type === 'checkbox') { e.preventDefault(); ae.click(); }
@@ -112,7 +116,20 @@ setInterval(() => {
 }, 300);
 // 外殼把旋鈕／滾輪轉成這個
 window.onRotate = s => { if (!crop && !emb) move((+s > 0) !== !!kit.cfg.get('rot_inv') ? 1 : -1); };
-kit.DEFAULTS.rot_inv = false;
+kit.DEFAULTS.rot_inv = false; kit.DEFAULTS.lr_rot = true;
+kit.SETTINGS.unshift({ sec: '旋鈕', k: 'lr_rot', label: '左右鍵當成旋轉', type: 'bool', help: '這台盒子轉旋鈕送的是左／右鍵；打開＝一個一個走（推旋鈕才往那個方向）' });
+// 推旋鈕（外殼送 onPush）：往那個方向移；引導測試中就記錄下來
+const PUSHZ = { Up: '上', Down: '下', Left: '左', Right: '右' };
+window.onPush = d => {
+  try {
+    const o = { kind: 'push', dir: d, action: 'down', t: Date.now(), captured: !!G };
+    KEYS.unshift(keyLine(o)); if (KEYS.length > 1000) KEYS.pop(); kit.log.w('🔑 ' + KEYS[0]);
+    if (G) { guideHit(o); return; }
+    txt('tkLast', '最後：' + evName(o)); drawKeys();
+    if (crop) return cropClose(); if (emb) return;
+    spatial(d);
+  } catch (e) { kit.log.err('推旋鈕', e); }
+};
 kit.SETTINGS.unshift({ sec: '旋鈕', k: 'rot_inv', label: '旋轉方向反過來', type: 'bool', help: '順轉時焦點卻往回跑，就打開這個' });
 // 返回鍵：裁切格子開著就先關掉
 const back0 = window.onBack;
@@ -223,10 +240,10 @@ kit.act('tb_reset', async () => {
 // 根據你的答案先給正式介面的方向（只是初步建議，最後還是看整份報告）
 function advice() {
   const a = k => ANS[k] || '', out = [];
-  const ok = ['分割・方法一', '分割・方法二', '分割・相鄰'].filter(k => a(k) === '並排了');
+  const ok = ['分割・自由視窗', '分割・相鄰'].filter(k => a(k) === '並排了');
   if (ok.length) out.push(`分割：${ok.join('、').replace(/分割・/g, '')} 可以並排 → 正式介面用 YouTube App＋地圖 App 並排`);
-  else if (a('分割・方法三') === '順') out.push('分割：系統並排不行，但內嵌網頁版順 → 正式介面走路線 A（自己的 App 裡左右各放網頁）');
-  else if (a('分割・方法三')) out.push('分割：幾種方法都不理想 → 需要再想辦法');
+  else if (a('分割・內嵌') === '順') out.push('分割：系統並排不行，但內嵌網頁版順 → 正式介面走路線 A（自己的 App 裡左右各放網頁）');
+  else if (a('分割・內嵌')) out.push('分割：幾種方法都不理想 → 需要再想辦法');
   if (a('裁切・全螢幕') === '都看得到') out.push('畫面：全螢幕四邊都看得到 → 正式介面可以用全螢幕');
   else if (a('裁切・全螢幕') === '有被切掉' || a('裁切・一般模式') === '有被切掉') out.push('畫面：有被切掉 → 正式介面四邊要留白（看報告裡量到的大小）');
   if (/^(對|部分對)$/.test(a('麥克風・辨識'))) out.push('語音：辨識可以用 → 正式介面可以放語音按鈕');
@@ -364,6 +381,7 @@ function keyLine(o) {
     const act = o.action === 'down' ? '按下' : o.action === 'up' ? '放開' : '多重';
     return `${ts} 鍵 ${act} code=${o.code} ${o.name} scan=${o.scan}${o.rep ? ' 重複' + o.rep : ''}${o.long ? ' 長按' : ''}　${o.src} ${o.dev}${lock}`;
   }
+  if (o.kind === 'push') return `${ts} 推 ${PUSHZ[o.dir]}${lock}`;
   const kn = { rotary: '旋鈕', cursor: '游標', touch: '觸控' }[o.kind] || o.kind;
   let s = `${ts} ${kn} ${o.action} x=${o.x} y=${o.y}`;
   if (o.scroll) s += ` 旋轉=${o.scroll}`;
@@ -403,10 +421,12 @@ let G = null;               // { i, t, res: [{step, got[]}] }
 const GUIDE = [];           // 最後一次的結果
 function evName(o) {
   if (o.kind === 'key') return `鍵 ${o.code} ${o.name.replace('KEYCODE_', '')}${o.long ? '（長按）' : ''}`;
+  if (o.kind === 'push') return '推 ' + PUSHZ[o.dir];
   return o.scroll ? `旋鈕 ${o.scroll > 0 ? '+' : '-'}` : o.vscroll ? `滾輪 ${o.vscroll > 0 ? '上' : '下'}` : `${o.kind} ${o.action}`;
 }
 function guideHit(o) {
   if (!G || /MOVE|HOVER/.test(o.action) || (o.kind === 'key' && o.action === 'up')) return;
+  if (/滑鼠|0x2002/.test(o.src || '') || Date.now() - G.t0 < 700) return;   // 滑鼠不算；按「開始」那一下也不算
   if (o.name === 'KEYCODE_BACK') {                       // 返回鍵連按 3 下＝中途離開
     G.backs = (G.backs || []).filter(t => Date.now() - t < 1500).concat(Date.now());
     if (G.backs.length >= 3) { call('keyCaptureStop'); G = null; kit.log.w('🧭 引導測試中途離開'); drawGuide(); return; }
@@ -424,11 +444,11 @@ function guideNext() {
   drawGuide();
 }
 // 順轉收到「旋鈕 +」「滾輪 上」或 NAVIGATE_PREVIOUS＝外殼會當成往回轉 → 方向反了（收到的是別種鍵就不動設定）
-const rot0 = () => (GUIDE[0] ? GUIDE[0].got.join(' ') : ''), revRot = () => /旋鈕 \+|滾輪 上|NAVIGATE_PREVIOUS/.test(rot0());
+const rot0 = () => (GUIDE[0] ? GUIDE[0].got.join(' ') : ''), revRot = () => /旋鈕 \+|滾輪 上|NAVIGATE_PREVIOUS|DPAD_LEFT|DPAD_UP/.test(rot0());
 function guideEnd() {
   call('keyCaptureStop');
   GUIDE.length = 0; GUIDE.push(...G.res); G = null; keep();
-  if (/旋鈕|滾輪|NAVIGATE/.test(rot0()) && revRot() !== !!kit.cfg.get('rot_inv')) { kit.cfg.set('rot_inv', revRot()); kit.toast('已自動調整旋轉方向', 4000); }
+  if (/旋鈕|滾輪|NAVIGATE|DPAD/.test(rot0()) && revRot() !== !!kit.cfg.get('rot_inv')) { kit.cfg.set('rot_inv', revRot()); kit.toast('已自動調整旋轉方向', 4000); }
   kit.log.w('🧭 引導測試完成\n' + guideText()); done('tb_keys'); setTimeout(nextFocus, 100);
   drawGuide();
 }
@@ -437,10 +457,10 @@ const guideText = () => GUIDE.map(r => `${r.step}　→　${r.got.join('、') ||
 function verdict() {
   if (!GUIDE.length) return '';
   const g = i => (GUIDE[i] ? GUIDE[i].got.join(' ') : ''), ok = (i, re) => re.test(g(i));
-  const turn = /旋鈕|滾輪|DPAD|TAB|NAVIGATE/, push = (i, k) => ok(i, new RegExp('DPAD_' + k));
+  const turn = /旋鈕|滾輪|DPAD|TAB|NAVIGATE/, push = (i, k) => ok(i, new RegExp('DPAD_' + k + '|推 ' + PUSHZ[k[0] + k.slice(1).toLowerCase()]));
   return [
     `旋轉：${ok(0, turn) && ok(1, turn) ? '✅ 可以直接用' + (revRot() ? '（方向相反，已自動反過來）' : '') : /cursor|游標|scroll/i.test(g(0) + g(1)) ? '⚠ 被變成游標／滑鼠，要另外處理' : '❌ 收不到'}`,
-    `按下：${ok(2, /ENTER|DPAD_CENTER|BUTTON_A|SPACE/) ? '✅ 可以當「確定」' : '❌ 收不到確定鍵'}`,
+    `按下：${ok(2, /ENTER|DPAD_CENTER|BUTTON_A|BUTTON_\d|SPACE/) ? '✅ 可以當「確定」' : '❌ 收不到確定鍵'}`,
     `推：${['UP', 'DOWN', 'LEFT', 'RIGHT'].map((k, n) => '上下左右'[n] + (push(4 + n, k) ? '✅' : '❌')).join(' ')}`,
     `返回：${ok(8, /BACK|ESCAPE/) ? '✅' : '❌'}　方向盤鍵：${[10, 11, 12, 13, 14].filter(i => g(i) && !/背景/.test(g(i))).length}／5 個收得到`,
   ].join('\n');
@@ -468,7 +488,7 @@ document.addEventListener('visibilitychange', () => {
 });
 kit.act('tb_guide', () => {
   if (!N) return preview();
-  G = { i: 0, t: Date.now(), hit: 0, res: STEPS.map(step => ({ step, got: [] })) };
+  G = { i: 0, t: Date.now(), t0: Date.now(), hit: 0, res: STEPS.map(step => ({ step, got: [] })) };
   call('keyCapture', STEP_WAIT + 3000, 120000);
   kit.log.w('🧭 引導測試開始');
   drawGuide();
@@ -549,25 +569,30 @@ kit.page({
     const b = (arg, t, pri) => `<button class="btn ${pri ? 'pri' : ''}" data-act="tb_split_pair" data-arg="${arg}">${t}</button>`;
     el.innerHTML = strip('tb_split') + `<p class="small mut">先把 YouTube 和地圖從「最近使用」清掉（已開著的視窗通常不會被搬動）。每個方法試完，回來按結果。</p>
       <div class="tb-cols">
-      ${row(b('youtube|maps|bounds', '① 左 YouTube｜右 地圖', 1) + b('maps|youtube|bounds', '反過來'), '分割・方法一', ['並排了', '只開一個全螢幕', '打不開'])}
-      ${row(b('youtube|maps|am', '② am 指令'), '分割・方法二', ['並排了', '只開一個全螢幕', '打不開'])}
-      ${row('<button class="btn" data-act="tb_embed">③ App 內嵌網頁版</button>', '分割・方法三', ['順', '有點卡', '不能播'])}
-      ${row('<button class="btn" data-act="tb_split_adj">④ 相鄰分割（實驗）</button>', '分割・相鄰', ['並排了', '沒反應'])}
+      ${row(b('youtube|maps|bounds', '① 左 YouTube｜右 地圖', 1) + b('maps|youtube|bounds', '反過來'), '分割・自由視窗', ['並排了', '只開一個全螢幕', '打不開'])}
+      ${row('<button class="btn" data-act="tb_embed">② App 內嵌網頁版（路線 A）</button>', '分割・內嵌', ['順', '有點卡', '不能播'])}
+      ${row('<button class="btn" data-act="tb_split_adj">③ 相鄰分割（實驗）</button>', '分割・相鄰', ['並排了', '沒反應'])}
       <div class="tb-m">${ask('分割・旋鈕', '並排時旋鈕能在兩邊切換？', ['可以', '只能動一邊', '沒試'])}</div>
       </div><pre id="tsLog" class="tb-log small">${esc(SPLIT.slice(0, 8).join('\n'))}</pre>`;
   },
 });
 let splitQ = '';   // 剛試的方法：從 YouTube／地圖切回來時，焦點直接放在它的答案上
-kit.act('tb_split_pair', a => { if (!N) return preview(); const [l, r, how] = a.split('|'); splitQ = how === 'am' ? '分割・方法二' : '分割・方法一'; call('splitPair', l, r, how); });
+kit.act('tb_split_pair', a => { if (!N) return preview(); const [l, r, how] = a.split('|'); splitQ = '分割・自由視窗'; call('splitPair', l, r, how); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && splitQ && kit.nav.cur === 'tb_split') setTimeout(() => focusEl($(`[data-arg^="${splitQ}|"]`)), 300); });
 // 方法三（計畫書路線 A）：在自己的 App 裡左右各放一個網頁版（YouTube 嵌入、Google 地圖嵌入），看順不順
 let emb = null;
-function embClose() { if (!emb) return; emb.remove(); emb = null; call('immersive', false); ovDone('[data-arg^="分割・方法三|"]'); }
+const EMB_VID = 'M7lc1UVf-VE';   // 一般影片（不要用直播：直播錄影常常不給嵌入播放）
+const embBody = () => `<iframe src="https://www.youtube.com/embed/${EMB_VID}?autoplay=1&mute=1&playsinline=1" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  <iframe src="https://maps.google.com/maps?q=${encodeURIComponent('台北車站')}&z=15&output=embed"></iframe><div class="tb-embl">內嵌網頁版　按任何鍵離開</div>`;
+function embClose() { if (!emb) return; if (emb.remove) emb.remove(); emb = null; call('immersive', false); ovDone('[data-arg^="分割・內嵌|"]'); }
+window.onEmbedClosed = embClose;   // 外殼的內嵌視窗被按鍵關掉
 kit.act('tb_embed', () => {
   if (emb) return;
-  emb = ovOpen('tbEmb', `<iframe src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1&mute=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>
-    <iframe src="https://maps.google.com/maps?q=${encodeURIComponent('台北車站')}&z=15&output=embed"></iframe><div class="tb-embl">方法三：App 內嵌網頁版　按任何鍵離開</div>`); call('immersive', true);
-  window.onSplit('方法三：App 內嵌網頁版（左 YouTube 嵌入、右 Google 地圖嵌入）已打開，請看能不能播、順不順');
+  if (kit.has('embedShow')) {   // 車上：外殼另開一個有 https 來源的網頁（YouTube 才不會「錯誤 153」）
+    emb = {}; call('immersive', true);
+    call('embedShow', `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}body{display:grid;grid-template-columns:1fr 1fr}iframe{width:100%;height:100%;border:0}.tb-embl{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);background:#000b;color:#fff;font:15px sans-serif;padding:4px 14px;border-radius:9px}</style></head><body>${embBody()}</body></html>`);
+  } else { emb = ovOpen('tbEmb', embBody()); call('immersive', true); }
+  window.onSplit('內嵌網頁版（左 YouTube、右 Google 地圖）已打開，請看能不能播、順不順');
 });
 kit.act('tb_split_adj', () => { if (!N) return preview(); splitQ = '分割・相鄰'; call('launchApp', 'youtube', 'adjacent'); });
 

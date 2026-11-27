@@ -11,6 +11,9 @@ import android.speech.RecognizerIntent
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.ViewGroup
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -21,6 +24,7 @@ import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.roundToInt
 
 /**
  * 只負責：把 Host 的 WebView 掛上來、選檔案、權限、分享進來的更新包、返回鍵。
@@ -49,7 +53,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() { super.onResume(); Host.js("onResume", "") }
     override fun onPause() { super.onPause(); Host.js("onPause", "") }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); incoming(i) }
-    override fun onDestroy() { Host.detach(this); super.onDestroy() }    // WebView 不關，背景工作照跑
+    override fun onDestroy() { closeEmbed(false); Host.detach(this); super.onDestroy() }    // WebView 不關，背景工作照跑
 
     @Deprecated("畫面先決定要不要處理返回鍵（關掉彈出視窗、回上一頁）")
     override fun onBackPressed() { Host.back { used -> if (!used) moveTaskToBack(true) } }
@@ -110,9 +114,32 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {}
     }
 
+    // ---------- ⑤ 內嵌網頁：另開一個 WebView，網址用 https://套件名稱/（YouTube 內嵌要有來源，不然會「錯誤 153」）
+    private var embedView: WebView? = null
+    fun embed(html: String) {
+        closeEmbed(false)
+        val w = WebView(this)
+        w.settings.javaScriptEnabled = true
+        w.settings.domStorageEnabled = true
+        w.settings.mediaPlaybackRequiresUserGesture = false
+        w.setDefaultFocusHighlightEnabled(false)
+        w.webViewClient = WebViewClient()
+        w.setBackgroundColor(Color.BLACK)
+        w.loadDataWithBaseURL("https://" + packageName + "/", html, "text/html", "utf-8", null)
+        addContentView(w, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        embedView = w
+    }
+    fun closeEmbed(notify: Boolean) {
+        val w = embedView ?: return
+        embedView = null
+        try { (w.parent as? ViewGroup)?.removeView(w); w.destroy() } catch (_: Exception) {}
+        if (notify) Host.js("onEmbedClosed", "")
+    }
+
     /** 每個按鍵都先送給畫面記錄；鎖定記錄中就不交給畫面 */
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         Tbox.onKey(e)
+        if (embedView != null) { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) closeEmbed(true); return true }   // 內嵌網頁開著：任何鍵＝關掉
         if (Tbox.capturing()) { Tbox.bump(); return true }
         // 有些車機的旋鈕送「下一個／上一個」鍵：一樣當成旋轉
         val rot = when (e.keyCode) { KeyEvent.KEYCODE_NAVIGATE_NEXT -> "1"; KeyEvent.KEYCODE_NAVIGATE_PREVIOUS -> "-1"; else -> "" }
@@ -121,8 +148,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** 旋鈕／滾輪：變成畫面的「焦點往前／往後」（onRotate），不讓網頁自己捲動 */
+    private var hatX = 0
+    private var hatY = 0
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         Tbox.onMotion(ev, "generic")
+        // 旋鈕「推」：這台盒子送的是搖桿方向（x／y＝±1），不是方向鍵 → onPush("Up"/"Down"/"Left"/"Right")
+        if (ev.isFromSource(InputDevice.SOURCE_JOYSTICK) && ev.actionMasked == MotionEvent.ACTION_MOVE) {
+            val hx = ev.getAxisValue(MotionEvent.AXIS_HAT_X); val hy = ev.getAxisValue(MotionEvent.AXIS_HAT_Y)
+            val x = (if (hx != 0f) hx else ev.getAxisValue(MotionEvent.AXIS_X)).roundToInt().coerceIn(-1, 1)
+            val y = (if (hy != 0f) hy else ev.getAxisValue(MotionEvent.AXIS_Y)).roundToInt().coerceIn(-1, 1)
+            if ((x != hatX || y != hatY) && embedView == null) {
+                val dir = when { y < 0 -> "Up"; y > 0 -> "Down"; x < 0 -> "Left"; x > 0 -> "Right"; else -> "" }
+                if (dir.isNotEmpty()) Host.js("onPush", dir)
+            }
+            hatX = x; hatY = y
+            if (Tbox.capturing()) Tbox.bump()
+            return true
+        }
+        if (embedView != null) return super.dispatchGenericMotionEvent(ev)
         if (Tbox.capturing()) { Tbox.bump(); return true }
         if (ev.actionMasked == MotionEvent.ACTION_SCROLL) {
             val d = if (ev.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)) -ev.getAxisValue(MotionEvent.AXIS_SCROLL)

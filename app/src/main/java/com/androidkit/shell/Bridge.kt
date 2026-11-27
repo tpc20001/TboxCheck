@@ -207,6 +207,8 @@ class Bridge {
     @JavascriptInterface fun immersive(on: Boolean) { onAct { it.immersive(on) } }
     /** 退出回原廠桌面 */
     @JavascriptInterface fun goHome() = Tbox.goHome()
+    /** ⑤ 內嵌網頁（另一個 WebView，有 https 來源）；任何鍵關掉 → onEmbedClosed */
+    @JavascriptInterface fun embedShow(html: String) { onAct { it.embed(html) } }
     /** 開 App：alias＝youtube／maps／套件名稱；mode＝full／left／right／adjacent／am → 結果回 onSplit */
     @JavascriptInterface fun launchApp(alias: String, mode: String) = Tbox.launch(alias, mode)
     /** how＝bounds 或 am */

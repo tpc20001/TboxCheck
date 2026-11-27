@@ -211,15 +211,21 @@ else:
                 if pg.evaluate("document.activeElement.dataset.act") == 'tb_ans': ok('關掉格子後焦點直接在答案上')
                 else: bad('關掉格子後焦點沒跳到答案')
                 pg.evaluate('kit.go("tb_split")'); pg.wait_for_timeout(120)
-                pg.evaluate("document.querySelector('[data-act=tb_ans][data-arg=\"分割・方法一|並排了\"]').click()"); pg.wait_for_timeout(50)
-                if pg.evaluate("document.querySelector('[data-act=tb_ans][data-arg=\"分割・方法一|並排了\"]').classList.contains('pri')"): ok('按答案會記下來')
+                pg.evaluate("document.querySelector('[data-act=tb_ans][data-arg=\"分割・自由視窗|並排了\"]').click()"); pg.wait_for_timeout(50)
+                if pg.evaluate("document.querySelector('[data-act=tb_ans][data-arg=\"分割・自由視窗|並排了\"]').classList.contains('pri')"): ok('按答案會記下來')
                 else: bad('按答案沒有反應')
                 pg.evaluate('kit.go("tb_keys")'); pg.wait_for_timeout(120)
-                pg.evaluate("document.querySelector('[data-act=tb_guide]').click()"); pg.wait_for_timeout(100)
+                pg.evaluate("document.querySelector('[data-act=tb_guide]').click()"); pg.wait_for_timeout(800)   # 按開始後 0.7 秒內的不算
                 pg.evaluate('onKeyRaw(JSON.stringify({kind:"rotary",action:"ACTION_SCROLL",x:0,y:0,scroll:1,vscroll:0,hscroll:0,btn:0,src:"s",dev:"d",captured:true,t:0}))')
                 pg.wait_for_timeout(1500)
                 if '逆轉' in (pg.evaluate("(document.querySelector('.tb-ask')||{}).textContent") or ''): ok('引導測試收到動作會跳下一步')
                 else: bad('引導測試沒有往下一步')
+                for _ in range(3): pg.evaluate('onKeyRaw(JSON.stringify({kind:"key",action:"down",code:4,name:"KEYCODE_BACK",scan:0,src:"k",dev:"d",captured:true,t:0}))')   # 返回連按 3 下＝離開引導
+                pg.wait_for_timeout(50); pg.evaluate('kit.go("home")'); pg.wait_for_timeout(150)
+                a0 = pg.evaluate('document.activeElement.textContent'); pg.evaluate('onPush("Down")'); pg.wait_for_timeout(50)
+                ok('推旋鈕（搖桿）會移動焦點') if pg.evaluate('document.activeElement.textContent') != a0 else bad('推旋鈕沒有移動焦點')
+                b0 = pg.evaluate('document.activeElement.textContent'); pg.keyboard.press('ArrowRight'); pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(50)
+                ok('左右鍵（旋鈕轉）一個一個走、可以走回來') if pg.evaluate('document.activeElement.textContent') == b0 else bad('左右鍵當旋轉有問題')
                 # 亂按 150 下（轉、上下左右、確定、返回），焦點不能掉、不能有錯誤
                 import random; random.seed(3); lost = 0
                 pg.evaluate('kit.go("home")'); pg.wait_for_timeout(100)
