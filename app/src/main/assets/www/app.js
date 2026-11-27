@@ -204,7 +204,7 @@ kit.page({
         <p class="mut small">${esc(kit.uiVer)}${N ? '・外殼 S' + call('shell') : '（預覽）'}${i ? `<br>${d.realW}×${d.realH}・${d.dpi} dpi・Android ${esc(s.android)}` : ''}</p>
         <div class="row"><button class="btn pri" data-act="tb_report">📦 存成一份報告</button><button class="btn" data-act="tb_reset">🗑 重新開始</button></div><div id="hmMsg" class="mut small"></div></div>
       <div class="card"><b>測試順序</b><ol class="tb-ol">${['拍照', '一般、全螢幕各看一次', '🧭 引導測試，照指示做', '▶ 一鍵測試', '三種方法都試'].map((h, k) => { const [id, ic, nm] = TESTS[k + 1]; return `<li class="${DONE.has(id) ? 'ok' : ''}">${ic} ${nm}：${h}</li>`; }).join('')}</ol></div>
-      <div class="card"><b>怎麼操作</b><p class="small">轉＝下一個／上一個（頭尾相接）<br>上下左右＝往那個方向（數字欄：左右＝減／加）<br>按下＝確定　返回＝上一頁<br>黃框＝目前選到的<br>字太小：下方「%」調大小<br>☁ 有新版會跳「⬇ 更新」</p></div></div>`;
+      <div class="card"><b>怎麼操作</b><p class="small">轉＝下一個／上一個（頭尾相接）<br>上下左右＝往那個方向（數字欄：左右＝減／加）<br>按下＝確定　返回＝上一頁<br>黃框＝目前選到的（轉的方向反了：⚙ 設定）<br>字太小：下方「%」調大小<br>☁ 有新版會跳「⬇ 更新」</p></div></div>`;
   },
 });
 const MIC = [];
