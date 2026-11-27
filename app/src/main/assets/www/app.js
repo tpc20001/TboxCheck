@@ -537,7 +537,9 @@ kit.page({
       </div><pre id="tsLog" class="tb-log small">${esc(SPLIT.slice(0, 8).join('\n'))}</pre>`;
   },
 });
-kit.act('tb_split_pair', a => { if (!N) return preview(); const [l, r, how] = a.split('|'); call('splitPair', l, r, how); });
+let splitQ = '';   // 剛試的方法：從 YouTube／地圖切回來時，焦點直接放在它的答案上
+kit.act('tb_split_pair', a => { if (!N) return preview(); const [l, r, how] = a.split('|'); splitQ = how === 'am' ? '分割・方法二' : '分割・方法一'; call('splitPair', l, r, how); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && splitQ && kit.nav.cur === 'tb_split') setTimeout(() => focusEl($(`[data-arg^="${splitQ}|"]`)), 300); });
 // 方法三（計畫書路線 A）：在自己的 App 裡左右各放一個網頁版（YouTube 嵌入、Google 地圖嵌入），看順不順
 let emb = null;
 function embClose() { if (!emb) return; emb.remove(); emb = null; call('immersive', false); ovDone('[data-arg^="分割・方法三|"]'); }
@@ -547,7 +549,7 @@ kit.act('tb_embed', () => {
     <iframe src="https://maps.google.com/maps?q=${encodeURIComponent('台北車站')}&z=15&output=embed"></iframe><div class="tb-embl">方法三：App 內嵌網頁版　按任何鍵離開</div>`); call('immersive', true);
   window.onSplit('方法三：App 內嵌網頁版（左 YouTube 嵌入、右 Google 地圖嵌入）已打開，請看能不能播、順不順');
 });
-kit.act('tb_split_adj', () => { if (!N) return preview(); call('launchApp', 'youtube', 'adjacent'); });
+kit.act('tb_split_adj', () => { if (!N) return preview(); splitQ = '分割・相鄰'; call('launchApp', 'youtube', 'adjacent'); });
 
 // =====================================================================
 // 說明、📡 遠端網頁
