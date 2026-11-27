@@ -145,3 +145,4 @@ button:focus,[data-go]:focus,[data-act]:focus,input:focus,select:focus,textarea:
 .tb-log:empty{display:none}
 .tb-pin{font-size:20px;letter-spacing:.15em;color:var(--acc)}
 .tb-pg{height:6px;border-radius:9px;background:var(--surf2);overflow:hidden;margin:6px 0}.tb-pg i{display:block;height:100%;background:var(--acc);transition:width .3s}
+@media (max-width:1000px){.tb-tab{font-size:14px;padding:7px 10px}.tb-strip{gap:5px}}
