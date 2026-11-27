@@ -306,7 +306,8 @@ function cropLabel() {
   const l = $('#tbCl'); if (!l) return;
   const dpr = window.devicePixelRatio || 1, m = cropImm ? '全螢幕' : '一般', px = `${Math.round(innerWidth * dpr)}×${Math.round(innerHeight * dpr)} px`;
   ANS[`裁切・${m}量到`] = px; keep();   // 量到的格子區大小也進報告（跟實體解析度比就知道切掉多少）
-  l.innerHTML = `${m} 模式　格子區 ${innerWidth}×${innerHeight}（實際約 ${px}）<br>按「確認」切換全螢幕／一般　按其他鍵離開`;
+  const d = (getInfo() || {}).display;
+  l.innerHTML = `${m} 模式　格子區 ${innerWidth}×${innerHeight}（實際約 ${px}${d ? `，螢幕 ${d.realW}×${d.realH}` : ''}）<br>按「確認」切換全螢幕／一般　按其他鍵離開`;
 }
 function cropOpen() {
   if (crop) return;
