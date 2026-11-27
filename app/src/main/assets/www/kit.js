@@ -10,14 +10,12 @@ const jcall = (f, ...a) => { const r = call(f, ...a); try { return r ? JSON.pars
 const $ = (s, el) => (el || document).querySelector(s);
 const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const now = () => Date.now();
 const fmtSize = b => { b = +b || 0; if (b < 1024) return b + ' B'; const u = ['KB', 'MB', 'GB', 'TB']; let i = -1; do { b /= 1024; i++; } while (b >= 1024 && i < 3); return (b >= 100 ? b.toFixed(0) : b.toFixed(1)) + ' ' + u[i]; };
 const fmtTime = t => { if (!t) return ''; const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
-const fmtDur = ms => { const s = Math.round(ms / 1000); if (s < 60) return s + ' 秒'; if (s < 3600) return Math.floor(s / 60) + ' 分 ' + (s % 60) + ' 秒'; return Math.floor(s / 3600) + ' 小時 ' + Math.floor(s % 3600 / 60) + ' 分'; };
 const verNum = v => { const p = String(v || '').replace(/^[Vv]/, '').split('.').map(x => parseInt(x, 10) || 0); return (p[0] || 0) * 1e6 + (p[1] || 0) * 1e3 + (p[2] || 0); };
 
-const kit = window.kit = { N, has, call, jcall, $, $$, esc, sleep, fmtSize, fmtTime, fmtDur, verNum, native: !!N };
+const kit = window.kit = { N, has, call, jcall, $, $$, esc, fmtSize, fmtTime, verNum, native: !!N };
 
 // =====================================================================
 // LOG：kit.log.w('訊息')、kit.log.err('在做什麼', 錯誤)。錯誤只記下來，絕對不讓程式停。
@@ -606,8 +604,7 @@ kit.act('log_clear', async () => { const f = $('#lgF').value; if (await kit.ask(
 // 📖 使用說明：kit.HELP.push(['標題', 'HTML'])（app.js 放自己的說明在最前面）
 // =====================================================================
 kit.HELP = [
-  ['選單', '左上 ☰ 打開選單；點分組名稱可以收起來。右上：📊 效能、🖥 後台、🌙 縮到背景（背景工作照跑）、🏠 封面（不露出內容，點一下回來）。'],
-  ['背景工作', '🖥 後台可以暫停、繼續、立刻停、調先後順序。手機太熱、電量低、App 太吃 CPU 時會自動讓路（⚙ 設定 → 背景）。App 畫面關掉也會繼續跑（通知列會有常駐通知）。'],
+  ['選單', '左上 ☰ 打開選單（點分組名稱可以收起來）；右上 📊 看效能、溫度。每一頁上面那排分頁可以直接跳。'],
   ['更新', '⟳ 版本與更新：選更新包 zip、或在檔案管理／LINE 對 zip 按分享→選這個 App。設定好 GitHub 之後，有新版會自己跳「☁ 有新版」。新版開不起來會自動換回舊的。'],
   ['📡 遠端網頁', '⚙ 設定 → 📡 遠端網頁：設 PIN、打開，電腦瀏覽器打上面的網址就能看後台、改設定、上傳更新包。'],
   ['出問題時', '📜 LOG → 📦 匯出最近 7 天 → 傳給 Claude。閃退會自動重開；10 分鐘內閃退兩次會先把背景工作全部暫停。'],

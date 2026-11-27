@@ -59,7 +59,6 @@ object Tbox {
     fun stopCapture() { capEnd = 0L }
     fun capturing() = SystemClock.uptimeMillis() < capEnd
     fun bump() { val n = SystemClock.uptimeMillis(); capEnd = min(n + capIdle, capStart + capMax) }
-    fun captureLeft(): Long = max(0L, capEnd - SystemClock.uptimeMillis())
 
     // ---------- 輸入事件 → 畫面（絕對不能讓輸入流程出錯，所以全部包 try）
     fun onKey(e: KeyEvent) {

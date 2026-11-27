@@ -23,7 +23,6 @@ window.APP = {
       }
     } catch (e) { kit.log.err('自動介面大小', e); }
     loadState();
-    setTimeout(kit.safe(autoSave, '自動存體檢資訊'), 4000);   // 不要 await：不能卡住開機
   },
 };
 
@@ -242,11 +241,6 @@ function infoCards(i) {
 function infoText(i) {
   return JSON.stringify(Object.assign({ 時間: new Date().toLocaleString('zh-TW'), 網頁畫面: `${innerWidth}x${innerHeight} dpr=${window.devicePixelRatio}`, 介面大小: kit.cfg.get('zoom') }, i || {}), null, 1);
 }
-function autoSave() {
-  if (!N) return;
-  const i = getInfo(); if (!i) return;
-  kit.log.w('體檢資訊自動存檔：' + (save('info', infoText(i)) || '失敗'));
-}
 kit.page({
   id: 'tb_info', title: '① 系統資訊', icon: '①',
   render(el) {
@@ -327,7 +321,6 @@ function sumKey(o) {
   r.n++; if (o.long) r.long++; KSUM.set(k, r);
 }
 const sumText = () => [...KSUM].map(([k, r]) => `${k}　${r.name}${r.scan != null ? ' scan=' + r.scan : ''}　×${r.n}${r.long ? '（長按 ' + r.long + '）' : ''}　${r.src} ${r.dev}`).join('\n');
-let lockT = 0;
 function keyLine(o) {
   const t = new Date(o.t || Date.now());
   const ts = `${p2(t.getHours())}:${p2(t.getMinutes())}:${p2(t.getSeconds())}.${String(t.getMilliseconds()).padStart(3, '0')}`;
@@ -358,24 +351,15 @@ window.onKeyRaw = s => {
     drawKeys();
   } catch (e) { kit.log.err('按鍵記錄', e); }
 };
-function drawLock() {
-  const e = $('#tkLock'); if (!e) return;
-  const left = +call('keyCaptureLeft') || 0;
-  e.className = left > 0 ? 'tag warn tb-lock' : 'mut small';
-  e.textContent = left > 0 ? `🔒 鎖定中：按鍵只記錄、不會動到畫面。停手 ${Math.ceil(left / 1000)} 秒後自動解除（最長 30 秒）`
-    : '未鎖定：按鍵照常操作畫面，同時全部記錄下來。';
-}
 kit.page({
   id: 'tb_keys', title: '③ 按鍵測試', icon: '③',
   render(el) {
-    el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_guide">🧭 引導測試（自動對照）</button><button class="btn" data-act="tb_lock">🔒 鎖定記錄 10 秒</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><button class="btn" data-act="tb_keys_save">💾 匯出到下載資料夾</button><span id="tkCount" class="mut small"></span></div>
-      <div id="tkGuide"></div><div id="tkLock" class="mut small"></div>
+    el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_guide">🧭 引導測試（自動對照）</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><button class="btn" data-act="tb_keys_save">💾 匯出到下載資料夾</button><span id="tkCount" class="mut small"></span></div>
+      <div id="tkGuide"></div>
       <p class="small mut">推薦 🧭 引導測試：照畫面一步一步做（約 1–2 分鐘，中間按鍵不會動到畫面），做完自動變成「實體動作 → 代碼」對照表，報告裡也有。</p>
       <div class="tb-cols tb-wide"><pre id="tkLog" class="tb-log"></pre>
       <div class="card"><b>收到過的按鍵（自動整理，按下才算）</b><table class="tb-tbl"><tbody id="tkSum"></tbody></table></div></div>`;
-    drawKeys(); drawLock(); drawGuide();
-    clearInterval(lockT);
-    lockT = setInterval(() => { if (kit.nav.cur !== 'tb_keys') { clearInterval(lockT); return; } drawLock(); }, 500);
+    drawKeys(); drawGuide();
   },
 });
 // ---------- 🧭 引導測試：一步一步叫你做某個動作，自動記下它送出什麼 → 實體動作對照表
@@ -406,7 +390,7 @@ function guideEnd() {
   call('keyCaptureStop');
   GUIDE.length = 0; GUIDE.push(...G.res); G = null; keep();
   kit.log.w('🧭 引導測試完成\n' + guideText()); done('tb_keys');
-  drawGuide(); drawLock();
+  drawGuide();
 }
 const guideText = () => GUIDE.map(r => `${r.step}　→　${r.got.join('、') || '沒收到'}`).join('\n');
 function drawGuide() {
@@ -425,7 +409,6 @@ kit.act('tb_guide', () => {
   kit.log.w('🧭 引導測試開始');
   drawGuide();
 });
-kit.act('tb_lock', () => { if (!N) return preview(); call('keyCapture', 10000, 30000); drawLock(); });
 kit.act('tb_keys_clear', () => { KEYS.length = 0; KSUM.clear(); GUIDE.length = 0; drawKeys(); drawGuide(); keep(); });
 kit.act('tb_keys_save', () => { if (!N) return preview(); const p = save('keys', KEYS.slice().reverse().join('\n')); kit.toast(p ? '已存到 ' + p : '存檔失敗', 4000); });
 
@@ -525,7 +508,6 @@ kit.act('tb_open', a => { if (!N) return preview(); call('launchApp', a, 'full')
 // =====================================================================
 kit.HELP.unshift(
   ['Tbox 體檢', '在車上只用旋鈕測五件事：① 系統資訊 ② 畫面裁切 ③ 每個按鍵的代碼 ④ 麥克風 ⑤ 分割畫面。每頁上面那排按鈕可以直接切換；右邊「✕ 退出回原廠」回到 CarlinKit 原本的桌面。'],
-  ['旋鈕怎麼用', '轉＝下一個／上一個（轉到最後回到第一個）；上下左右＝往那個方向；按下＝確定；返回＝回上一頁。黃色粗框是目前選到的。'],
   ['紀錄在哪', '首頁「📦 全部存成一份報告」會把系統資訊、麥克風、分割畫面、按鍵紀錄存成一個檔，放在「下載/' + esc(kit.brand.name) + '」。所有事件也都記在 📜 LOG。'],
 );
 kit.remote.home = async () => {

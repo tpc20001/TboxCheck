@@ -224,7 +224,6 @@ class Bridge {
     /** 鎖定記錄：停手 idleMs 毫秒自動解除，最長 maxMs 毫秒；這段時間按鍵只記錄、不交給畫面 */
     @JavascriptInterface fun keyCapture(idleMs: Int, maxMs: Int) = Tbox.capture(idleMs.toLong(), maxMs.toLong())
     @JavascriptInterface fun keyCaptureStop() = Tbox.stopCapture()
-    @JavascriptInterface fun keyCaptureLeft(): Int = Tbox.captureLeft().toInt()
     /** 全螢幕（藏起系統列）：裁切測試用 */
     @JavascriptInterface fun immersive(on: Boolean) { onAct { it.immersive(on) } }
     /** 退出回原廠桌面 */
