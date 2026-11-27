@@ -282,7 +282,9 @@ function ovOpen(id, html) {
   try { document.activeElement && document.activeElement.blur(); } catch (e) {}
   return d;
 }
-const ovDone = () => { kit.fit(); setTimeout(() => focusIn($('#page')), 60); };
+const ovDone = () => { kit.fit(); setTimeout(nextFocus, 60); };
+// 做完一段測試：焦點直接跳到要回答的按鈕（沒有就跳「下一項」），少轉幾格
+const nextFocus = () => { const q = $$('#page .tb-q').find(x => !$('.pri', x)); focusEl((q && $('button', q)) || $('#page .row.end [data-go]') || focusables()[0]); };
 kit.page({
   id: 'tb_crop', title: '裁切測試', icon: '②',
   render(el) {
@@ -407,7 +409,7 @@ function guideEnd() {
   call('keyCaptureStop');
   GUIDE.length = 0; GUIDE.push(...G.res); G = null; keep();
   if (/旋鈕|滾輪|NAVIGATE/.test(rot0()) && revRot() !== !!kit.cfg.get('rot_inv')) { kit.cfg.set('rot_inv', revRot()); kit.toast('已自動調整旋轉方向', 4000); }
-  kit.log.w('🧭 引導測試完成\n' + guideText()); done('tb_keys');
+  kit.log.w('🧭 引導測試完成\n' + guideText()); done('tb_keys'); setTimeout(nextFocus, 100);
   drawGuide();
 }
 const guideText = () => GUIDE.map(r => `${r.step}　→　${r.got.join('、') || '沒收到'}`).join('\n');
@@ -481,7 +483,7 @@ window.onSpeech = s => {
       const l = o.list || [];
       micRes(l[0] || '（沒有結果）');
       micSt(l.length > 1 ? '完成。其他候選：' + l.slice(1, 4).join('／') : '完成');
-      micLog(`語音結果${o.ui ? '（Google 介面）' : ''}：${l.join(' | ') || '無'}`);
+      micLog(`語音結果${o.ui ? '（Google 介面）' : ''}：${l.join(' | ') || '無'}`); nextFocus();
     } else if (o.type === 'error') {
       micSt('錯誤：' + (o.msg || o.code)); micLog('語音錯誤：' + (o.msg || o.code));
       if (o.code == null && /沒有可用/.test(o.msg || '')) { micSt('這台沒有背景語音辨識，改開 Google 語音介面…'); call('speechUi', 'zh-TW'); }
