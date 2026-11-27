@@ -393,9 +393,12 @@ function guideNext() {
   call('keyCapture', STEP_WAIT + 3000, 120000);
   drawGuide();
 }
+// 順轉收到「旋鈕 +」「滾輪 上」或 NAVIGATE_PREVIOUS＝外殼會當成往回轉 → 方向反了（收到的是別種鍵就不動設定）
+const rot0 = () => (GUIDE[0] ? GUIDE[0].got.join(' ') : ''), revRot = () => /旋鈕 \+|滾輪 上|NAVIGATE_PREVIOUS/.test(rot0());
 function guideEnd() {
   call('keyCaptureStop');
   GUIDE.length = 0; GUIDE.push(...G.res); G = null; keep();
+  if (/旋鈕|滾輪|NAVIGATE/.test(rot0()) && revRot() !== !!kit.cfg.get('rot_inv')) { kit.cfg.set('rot_inv', revRot()); kit.toast('已自動調整旋轉方向', 4000); }
   kit.log.w('🧭 引導測試完成\n' + guideText()); done('tb_keys');
   drawGuide();
 }
@@ -406,7 +409,7 @@ function verdict() {
   const g = i => (GUIDE[i] ? GUIDE[i].got.join(' ') : ''), ok = (i, re) => re.test(g(i));
   const turn = /旋鈕|滾輪|DPAD|TAB|NAVIGATE/, push = (i, k) => ok(i, new RegExp('DPAD_' + k));
   return [
-    `旋轉：${ok(0, turn) && ok(1, turn) ? '✅ 可以直接用' : /cursor|游標|scroll/i.test(g(0) + g(1)) ? '⚠ 被變成游標／滑鼠，要另外處理' : '❌ 收不到'}`,
+    `旋轉：${ok(0, turn) && ok(1, turn) ? '✅ 可以直接用' + (revRot() ? '（方向相反，已自動反過來）' : '') : /cursor|游標|scroll/i.test(g(0) + g(1)) ? '⚠ 被變成游標／滑鼠，要另外處理' : '❌ 收不到'}`,
     `按下：${ok(2, /ENTER|DPAD_CENTER|BUTTON_A|SPACE/) ? '✅ 可以當「確定」' : '❌ 收不到確定鍵'}`,
     `推：${['UP', 'DOWN', 'LEFT', 'RIGHT'].map((k, n) => '上下左右'[n] + (push(4 + n, k) ? '✅' : '❌')).join(' ')}`,
     `返回：${ok(8, /BACK|ESCAPE/) ? '✅' : '❌'}　方向盤鍵：${[10, 11, 12, 13, 14].filter(i => g(i) && !/背景/.test(g(i))).length}／5 個收得到`,
