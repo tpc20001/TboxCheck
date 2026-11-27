@@ -163,3 +163,4 @@ button:focus,[data-go]:focus,[data-act]:focus,input:focus,select:focus,textarea:
 .tb-chips{margin-bottom:8px}.tb-chips .tag{font-size:14px;padding:4px 10px}
 #page [tabindex],#page button,#page select,#page input{scroll-margin-top:84px;scroll-margin-bottom:48px}
 .tb-guide{border:3px solid var(--acc);text-align:center}.tb-ask{font-size:30px;font-weight:800;margin:4px 0}
+.tb-tab.ok::after{content:' ✓';color:var(--ok);font-weight:900}.tb-tab.on.ok::after{color:#fff}

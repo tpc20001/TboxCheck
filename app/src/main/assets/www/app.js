@@ -146,8 +146,13 @@ const TESTS = [
   ['home', '🏠', '首頁'], ['tb_info', '①', '系統資訊'], ['tb_crop', '②', '裁切測試'],
   ['tb_keys', '③', '按鍵測試'], ['tb_mic', '④', '麥克風'], ['tb_split', '⑤', '分割畫面'],
 ];
+const DONE = new Set();   // 測過的頁 → 分頁按鈕打勾
+function done(id) {
+  if (DONE.has(id)) return; DONE.add(id);
+  const b = $(`.tb-strip [data-go="${id}"]`); if (b) b.classList.add('ok');
+}
 function strip(cur) {
-  return `<div class="tb-strip">${TESTS.map(([id, ic, n]) => `<button class="btn tb-tab ${id === cur ? 'on' : ''}" data-go="${id}"${id === cur ? ' data-cur="1"' : ''}>${ic} ${n}</button>`).join('')}<button class="btn tb-tab danger" data-act="tb_exit">✕ 退出回原廠</button></div>`;
+  return `<div class="tb-strip">${TESTS.map(([id, ic, n]) => `<button class="btn tb-tab ${id === cur ? 'on' : ''} ${DONE.has(id) ? 'ok' : ''}" data-go="${id}"${id === cur ? ' data-cur="1"' : ''}>${ic} ${n}</button>`).join('')}<button class="btn tb-tab danger" data-act="tb_exit">✕ 退出回原廠</button></div>`;
 }
 kit.act('tb_exit', () => { if (!N) return kit.toast('（預覽）車上會回到原廠桌面'); kit.log.w('退出回原廠'); call('goHome'); });
 kit.GROUPS[0] = ['體檢', '#20c997', TESTS.map(t => t[0])];
@@ -217,10 +222,10 @@ kit.page({
   id: 'tb_info', title: '① 系統資訊', icon: '①',
   render(el) {
     el.innerHTML = strip('tb_info') + `<div class="row"><button class="btn" data-act="tb_info_re">↻ 重新整理</button><button class="btn" data-act="tb_info_save">💾 存到下載資料夾</button><span id="tiMsg" class="mut small"></span></div><div id="tiBody"></div>`;
-    $('#tiBody', el).innerHTML = infoCards(getInfo());
+    $('#tiBody', el).innerHTML = infoCards(getInfo()); if (INFO) done('tb_info');
   },
 });
-kit.act('tb_info_re', () => { const b = $('#tiBody'); if (b) b.innerHTML = infoCards(getInfo()); txt('tiMsg', '已更新 ' + new Date().toLocaleTimeString('zh-TW')); });
+kit.act('tb_info_re', () => { const b = $('#tiBody'); if (b) b.innerHTML = infoCards(getInfo()); txt('tiMsg', '已更新 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false })); });
 kit.act('tb_info_save', () => { const i = getInfo(); if (!i) return preview(); const p = save('info', infoText(i)); txt('tiMsg', p ? '已存到 ' + p : '存檔失敗'); });
 
 // =====================================================================
@@ -275,7 +280,7 @@ function cropToggle() {
   cropImm = !cropImm;
   call('immersive', cropImm);
   cropLabel(); setTimeout(cropLabel, 500);
-  kit.log.w('裁切測試：' + (cropImm ? '全螢幕' : '一般') + ` ${innerWidth}x${innerHeight}`);
+  kit.log.w('裁切測試：' + (cropImm ? '全螢幕' : '一般') + ` ${innerWidth}x${innerHeight}`); done('tb_crop');
 }
 addEventListener('resize', () => { if (crop) { document.documentElement.style.zoom = ''; cropLabel(); } });
 kit.act('tb_crop_open', () => cropOpen());
@@ -371,7 +376,7 @@ function guideNext() {
 function guideEnd() {
   call('keyCaptureStop');
   GUIDE.length = 0; GUIDE.push(...G.res); G = null;
-  kit.log.w('🧭 引導測試完成\n' + guideText());
+  kit.log.w('🧭 引導測試完成\n' + guideText()); done('tb_keys');
   drawGuide(); drawLock();
 }
 const guideText = () => GUIDE.map(r => `${r.step}　→　${r.got.join('、') || '沒收到'}`).join('\n');
@@ -401,7 +406,7 @@ kit.act('tb_keys_save', () => { if (!N) return preview(); const p = save('keys',
 let micPending = null, micChain = false;
 const bar = f => { const n = Math.max(0, Math.min(30, Math.round((+f || 0) * 30))); return '█'.repeat(n) + '░'.repeat(30 - n); };
 const micSt = t => txt('tmSt', t), micRes = t => txt('tmRes', t);
-const micLog = m => { MIC.unshift(new Date().toLocaleTimeString('zh-TW') + ' ' + m); if (MIC.length > 30) MIC.pop(); kit.log.w('🎤 ' + m); txt('tmHist', MIC.slice(0, 8).join('\n')); };
+const micLog = m => { done('tb_mic'); MIC.unshift(new Date().toLocaleTimeString('zh-TW', { hour12: false }) + ' ' + m); if (MIC.length > 30) MIC.pop(); kit.log.w('🎤 ' + m); txt('tmHist', MIC.slice(0, 8).join('\n')); };
 function needMic(fn) {
   if (!N) return preview();
   if (call('micPerm')) fn();
@@ -456,7 +461,8 @@ kit.act('tb_speech_ui', () => { if (!N) return preview(); micSt('打開 Google �
 // =====================================================================
 const SPLIT = [];
 window.onSplit = s => {
-  SPLIT.unshift(new Date().toLocaleTimeString('zh-TW') + '　' + s); if (SPLIT.length > 20) SPLIT.pop();
+  done('tb_split');
+  SPLIT.unshift(new Date().toLocaleTimeString('zh-TW', { hour12: false }) + '　' + s); if (SPLIT.length > 20) SPLIT.pop();
   txt('tsLog', SPLIT.slice(0, 8).join('\n'));
 };
 kit.page({
