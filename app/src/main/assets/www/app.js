@@ -187,7 +187,7 @@ kit.GROUPS[0] = ['體檢', '#20c997', TESTS.map(t => t[0])];
 kit.page({
   id: 'home', title: '首頁', icon: '🏠',
   render(el) {
-    const i = getInfo(), d = (i && i.display) || {}, s = (i && i.system) || {};
+    const i = INFO || getInfo(), d = (i && i.display) || {}, s = (i && i.system) || {};   // 首頁用快取，不用每次都問外殼
     const n = TESTS.slice(1).filter(t => DONE.has(t[0])).length;
     el.innerHTML = strip('home') + `<div class="tb-cols">
       <div class="card hero"><b>${esc(kit.brand.title)}</b> <span class="tag ${n >= 5 ? 'ok' : ''}">已測 ${n}／5</span>

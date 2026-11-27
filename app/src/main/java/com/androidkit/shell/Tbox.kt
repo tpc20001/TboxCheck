@@ -106,8 +106,7 @@ object Tbox {
         InputDevice.SOURCE_KEYBOARD to "鍵盤", InputDevice.SOURCE_DPAD to "方向鍵", InputDevice.SOURCE_GAMEPAD to "手把",
         InputDevice.SOURCE_TOUCHSCREEN to "觸控", InputDevice.SOURCE_MOUSE to "滑鼠", InputDevice.SOURCE_MOUSE_RELATIVE to "相對滑鼠",
         InputDevice.SOURCE_TOUCHPAD to "觸控板", InputDevice.SOURCE_TRACKBALL to "軌跡球", InputDevice.SOURCE_STYLUS to "觸控筆",
-        InputDevice.SOURCE_JOYSTICK to "搖桿", InputDevice.SOURCE_ROTARY_ENCODER to "旋鈕", InputDevice.SOURCE_HDMI to "HDMI",
-        InputDevice.SOURCE_TOUCH_NAVIGATION to "觸控導航",
+        InputDevice.SOURCE_JOYSTICK to "搖桿", InputDevice.SOURCE_ROTARY_ENCODER to "旋鈕",
     )
 
     fun sources(s: Int): String {
@@ -225,11 +224,7 @@ object Tbox {
             AudioDeviceInfo.TYPE_USB_ACCESSORY -> "USB 配件"
             AudioDeviceInfo.TYPE_USB_HEADSET -> "USB 耳機"
             AudioDeviceInfo.TYPE_WIRED_HEADSET -> "有線耳機"
-            AudioDeviceInfo.TYPE_TELEPHONY -> "電話"
-            AudioDeviceInfo.TYPE_REMOTE_SUBMIX -> "內部轉錄"
-            AudioDeviceInfo.TYPE_FM_TUNER -> "FM"
             AudioDeviceInfo.TYPE_BUS -> "車用匯流排"
-            AudioDeviceInfo.TYPE_IP -> "網路音訊"
             else -> "類型${x.type}"
         }
         return "$t ${x.productName}"

@@ -148,3 +148,4 @@ button:focus,[data-go]:focus,[data-act]:focus,input:focus,select:focus,textarea:
 .tb-tab.ok::after{content:' ✓';color:var(--ok);font-weight:900}.tb-tab.on.ok::after{color:#fff}
 #tbEmb{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:1fr 1fr;background:#000}#tbEmb iframe{width:100%;height:100%;border:0}
 .tb-embl{position:absolute;left:50%;top:6px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:2px 12px;border-radius:8px;font-size:13px;pointer-events:none}
+[data-theme=light] button:focus,[data-theme=light] [data-go]:focus,[data-theme=light] [data-act]:focus,[data-theme=light] [tabindex]:focus{outline-color:#1d4ed8 !important;box-shadow:0 0 0 8px rgba(29,78,216,.25) !important}
