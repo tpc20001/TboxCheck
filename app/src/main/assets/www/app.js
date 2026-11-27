@@ -232,6 +232,10 @@ function advice() {
   if (/^(對|部分對)$/.test(a('麥克風・辨識'))) out.push('語音：辨識可以用 → 正式介面可以放語音按鈕');
   else if (a('麥克風・辨識')) out.push('語音：辨識不行 → 先不做語音輸入');
   if (a('分割・旋鈕') === '只能動一邊') out.push('旋鈕：並排時只能控制一邊 → 正式介面要有「切換左右」的鍵');
+  const v = verdict();
+  if (/旋轉：⚠/.test(v)) out.push('旋鈕：轉動被變成游標／滑鼠 → 正式介面要自己接滾輪事件');
+  else if (/旋轉：❌/.test(v)) out.push('旋鈕：收不到轉動 → 正式介面只能靠上下左右操作');
+  if (/推：.*❌/.test(v)) out.push('旋鈕：有些推的方向收不到 → 正式介面不要靠那幾個方向');
   return out.join('\n');
 }
 function reportText() {
