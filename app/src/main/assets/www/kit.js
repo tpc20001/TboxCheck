@@ -489,11 +489,11 @@ kit.page({
       <div class="row">${prev ? `<button class="btn sm" data-act="upd_back">↩ 換回上一版 ${esc(prev)}</button>` : ''}${call('usingLive') ? '<button class="btn sm" data-act="upd_builtin">回到 APK 內建的畫面</button>' : ''}</div>
       <p class="mut small">也可以在檔案管理或 LINE 裡對更新包 zip 按「分享」→ 選這個 App。換新版後 15 秒內沒開好，會自動換回原本的。</p></div>
       <div class="card"><b>☁ 雲端</b><div id="updCloud" class="small"></div></div>
-      <div class="card"><b>更新紀錄</b><div id="updLog"></div></div>`;
+      <div class="card"><b>最近 12 版改了什麼</b><div id="updLog"></div></div>`;
     const j = upd.cloud;
     $('#updCloud', el).innerHTML = !repoOk(kit.repo()) ? '還沒設定（⚙ 設定 → ☁ 雲端更新）' : `repo：${esc(kit.repo())}<br>${j ? `雲端最新：畫面 ${esc(j.version)}　外殼 S${esc(j.shell)}　（${fmtTime(upd.last)} 檢查）` : '還沒檢查'}`;
     let cl = []; try { cl = JSON.parse(await loadText('CHANGELOG.json')); } catch (e) {}
-    $('#updLog', el).innerHTML = cl.map(c => `<div class="cl"><b>${esc(c.version)}</b> <small class="mut">${esc(c.date || '')}</small><ul>${(c.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`).join('') || '<p class="mut">沒有紀錄</p>';
+    $('#updLog', el).innerHTML = cl.slice(0, 12).map(c => `<div class="cl"><b>${esc(c.version)}</b> <small class="mut">${esc(c.date || '')}</small><ul>${(c.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`).join('') || '<p class="mut">沒有紀錄</p>';
   },
 });
 kit.act('upd_pick', () => { if (!N) return kit.toast('（預覽）盒子上才能選檔案'); call('updPick'); });
