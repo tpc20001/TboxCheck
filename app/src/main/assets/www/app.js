@@ -171,7 +171,7 @@ kit.act('tb_report', () => {
   if (!N) return preview();
   const p = save('report', [`Tbox 體檢報告 ${new Date().toLocaleString('zh-TW')}　畫面 ${kit.uiVer}`,
     '== 系統資訊 ==', infoText(getInfo()), '== 麥克風 ==', MIC.join('\n') || '（沒測）',
-    '== 分割畫面 ==', SPLIT.slice().reverse().join('\n') || '（沒測）', '== 按鍵（舊→新）==', KEYS.slice().reverse().join('\n') || '（沒測）'].join('\n\n'));
+    '== 分割畫面 ==', SPLIT.slice().reverse().join('\n') || '（沒測）', '== 按鍵對照（自動整理）==', sumText() || '（沒測）', '== 按鍵（舊→新）==', KEYS.slice().reverse().join('\n') || '（沒測）'].join('\n\n'));
   txt('hmMsg', p ? '已存到 ' + p + '（傳給 Claude 就好）' : '存檔失敗');
 });
 
@@ -185,7 +185,9 @@ function infoCards(i) {
   if (!i) return '<div class="card"><p class="mut">（預覽沒有外殼，車上才看得到）</p></div>';
   const d = i.display || {}, s = i.system || {}, m = i.multi || {}, au = i.audio || {};
   const dpr = window.devicePixelRatio || 1;
-  return `<div class="tb-cols">
+  const chip = (t, ok) => `<span class="tag ${ok ? 'ok' : 'warn'}">${esc(t)}</span>`;
+  return `<div class="row tb-chips">${chip(`${d.realW}×${d.realH}`, 1)}${chip(`${d.dpi} dpi`, 1)}${chip('Android ' + s.android, 1)}${chip('自由視窗' + yn(m.freeformFeature), m.freeformFeature)}${chip('語音辨識' + yn(au.speech), au.speech)}${chip('收音 ' + (au.inputs || []).length + ' 個', (au.inputs || []).length)}</div>
+  <div class="tb-cols">
     <div class="card" tabindex="0"><b>螢幕</b>${kvs([
       ['實體解析度', `${d.realW} × ${d.realH} px`], ['最大視窗', `${d.maxW} × ${d.maxH}`],
       ['目前視窗', `${d.curW} × ${d.curH}　位置 (${d.curX}, ${d.curY})`], ['密度', `${d.dpi} dpi（${d.density}x）`],
@@ -282,6 +284,15 @@ kit.act('tb_crop_open', () => cropOpen());
 // ③ 按鍵測試：外殼把每個事件送到 onKeyRaw
 // =====================================================================
 const KEYS = [];   // 最新的在前面
+const KSUM = new Map();   // 收到過的每一種按鍵／旋鈕動作 → 次數（自動整理成對照表）
+function sumKey(o) {
+  const k = o.kind === 'key' ? `鍵 ${o.code}` : o.kind + (o.scroll ? (o.scroll > 0 ? ' 旋轉+' : ' 旋轉-') : o.vscroll ? (o.vscroll > 0 ? ' 滾輪上' : ' 滾輪下') : ' ' + o.action);
+  if (o.kind === 'key' && o.action !== 'down') return;
+  if (/MOVE/.test(o.action)) return;
+  const r = KSUM.get(k) || { name: o.kind === 'key' ? o.name : ({ rotary: '旋鈕', cursor: '游標', touch: '觸控' }[o.kind] || o.kind), n: 0, long: 0, src: o.src, dev: o.dev, scan: o.scan };
+  r.n++; if (o.long) r.long++; KSUM.set(k, r);
+}
+const sumText = () => [...KSUM].map(([k, r]) => `${k}　${r.name}${r.scan != null ? ' scan=' + r.scan : ''}　×${r.n}${r.long ? '（長按 ' + r.long + '）' : ''}　${r.src} ${r.dev}`).join('\n');
 let lockT = 0;
 function keyLine(o) {
   const t = new Date(o.t || Date.now());
@@ -302,10 +313,12 @@ function keyLine(o) {
 function drawKeys() {
   txt('tkLog', KEYS.slice(0, 20).join('\n') || '（還沒收到。轉一下旋鈕、推上下左右、按方向盤上的鍵試試）');
   txt('tkCount', `共 ${KEYS.length} 筆`);
+  const t = $('#tkSum'); if (t) t.innerHTML = [...KSUM].map(([k, r]) => `<tr><td>${esc(k)}</td><td>${esc(r.name)}</td><td>${r.scan != null ? r.scan : ''}</td><td>×${r.n}${r.long ? `（長按 ${r.long}）` : ''}</td><td class="mut">${esc(r.dev)}</td></tr>`).join('') || '<tr><td class="mut">還沒有</td></tr>';
 }
 window.onKeyRaw = s => {
   try {
-    const line = keyLine(JSON.parse(s));
+    const o = JSON.parse(s), line = keyLine(o);
+    sumKey(o);
     KEYS.unshift(line); if (KEYS.length > 1000) KEYS.pop();
     kit.log.w('🔑 ' + line);
     drawKeys();
@@ -324,14 +337,15 @@ kit.page({
     el.innerHTML = strip('tb_keys') + `<div class="row"><button class="btn pri" data-act="tb_lock">🔒 鎖定記錄 10 秒</button><button class="btn" data-act="tb_keys_clear">清除畫面</button><button class="btn" data-act="tb_keys_save">💾 匯出到下載資料夾</button><span id="tkCount" class="mut small"></span></div>
       <div id="tkLock" class="mut small"></div>
       <p class="small mut">順序：順轉、逆轉、按下、長按、往上推、往下推、往左推、往右推、返回、主畫面鍵、方向盤上的每個鍵。每個動作做一次，停兩秒。畫面只顯示最新 20 筆，做幾個就拍一張。</p>
-      <pre id="tkLog" class="tb-log"></pre>`;
+      <div class="tb-cols tb-wide"><pre id="tkLog" class="tb-log"></pre>
+      <div class="card"><b>收到過的按鍵（自動整理，按下才算）</b><table class="tb-tbl"><tbody id="tkSum"></tbody></table></div></div>`;
     drawKeys(); drawLock();
     clearInterval(lockT);
     lockT = setInterval(() => { if (kit.nav.cur !== 'tb_keys') { clearInterval(lockT); return; } drawLock(); }, 500);
   },
 });
 kit.act('tb_lock', () => { if (!N) return preview(); call('keyCapture', 10000, 30000); drawLock(); });
-kit.act('tb_keys_clear', () => { KEYS.length = 0; drawKeys(); });
+kit.act('tb_keys_clear', () => { KEYS.length = 0; KSUM.clear(); drawKeys(); });
 kit.act('tb_keys_save', () => { if (!N) return preview(); const p = save('keys', KEYS.slice().reverse().join('\n')); kit.toast(p ? '已存到 ' + p : '存檔失敗', 4000); });
 
 // =====================================================================
@@ -340,7 +354,7 @@ kit.act('tb_keys_save', () => { if (!N) return preview(); const p = save('keys',
 let micPending = null;
 const bar = f => { const n = Math.max(0, Math.min(30, Math.round((+f || 0) * 30))); return '█'.repeat(n) + '░'.repeat(30 - n); };
 const micSt = t => txt('tmSt', t), micRes = t => txt('tmRes', t);
-const micLog = m => { MIC.unshift(new Date().toLocaleTimeString('zh-TW') + ' ' + m); kit.log.w('🎤 ' + m); };
+const micLog = m => { MIC.unshift(new Date().toLocaleTimeString('zh-TW') + ' ' + m); if (MIC.length > 30) MIC.pop(); kit.log.w('🎤 ' + m); txt('tmHist', MIC.slice(0, 8).join('\n')); };
 function needMic(fn) {
   if (!N) return preview();
   if (call('micPerm')) fn();
@@ -380,7 +394,8 @@ kit.page({
   id: 'tb_mic', title: '④ 麥克風', icon: '④',
   render(el) {
     el.innerHTML = strip('tb_mic') + `<div class="row tb-big"><button class="btn pri" data-act="tb_level">🔊 收音音量測試 5 秒</button><button class="btn pri" data-act="tb_speech">🎤 語音辨識</button><button class="btn" data-act="tb_speech_ui">用 Google 介面辨識</button></div>
-      <div class="card"><div id="tmSt" class="tb-st">先按「收音音量測試」邊說話邊看音量；再按「語音辨識」說一句，例如：導航到中山二路全家。</div><div id="tmRes" class="tb-res"></div></div>`;
+      <div class="card"><div id="tmSt" class="tb-st">先按「收音音量測試」邊說話邊看音量；再按「語音辨識」說一句，例如：導航到中山二路全家。</div><div id="tmRes" class="tb-res"></div></div>
+      <pre id="tmHist" class="tb-log small">${esc(MIC.slice(0, 8).join('\n'))}</pre>`;
   },
 });
 kit.act('tb_level', () => needMic(() => { micRes(''); micSt('收音中 5 秒，請說話或拍手…'); call('micLevel', 5); }));

@@ -318,7 +318,7 @@ function samplePerf() {
   perf.cur = p; perf.hist.push({ t: now(), cpu: p.cpu, temp: p.batTemp, ram: p.ramTotal ? 100 - p.ramFree / p.ramTotal * 100 : 0 });
   if (perf.hist.length > 200) perf.hist.shift();
   const s = $('#fPerf');
-  if (s) s.textContent = `CPU ${p.cpu >= 0 ? Math.round(p.cpu) : '-'}%　🌡${p.batTemp ? p.batTemp.toFixed(0) + '°' : '-'}　🔋${p.battery >= 0 ? p.battery + '%' : '-'}`;
+  if (s) s.textContent = `CPU ${p.cpu >= 0 ? Math.round(p.cpu) : '-'}%${p.batTemp ? '　🌡' + p.batTemp.toFixed(0) + '°' : ''}${p.battery >= 0 ? '　🔋' + p.battery + '%' : ''}`;
 }
 function demoPerf() {   // 瀏覽器預覽用的假數字
   const r = Math.random();
@@ -346,7 +346,7 @@ kit.page({
       card('App CPU', p.cpu >= 0 ? Math.round(p.cpu) + '%' : '—', `${p.cores || '?'} 核心`) +
       card('記憶體（可用）', p.ramTotal ? fmtSize(p.ramFree) : '—', p.ramTotal ? `共 ${fmtSize(p.ramTotal)}${p.ramLow ? '　⚠ 不夠了' : ''}` : '') +
       card('這個 App 用了', p.appMem ? fmtSize(p.appMem) : '—', '記憶體') +
-      card('電池', p.battery >= 0 ? p.battery + '%' : '—', `${p.batTemp ? p.batTemp.toFixed(1) + '°C' : ''}${p.charging ? '　⚡充電中' : ''}${p.powerSave ? '　省電模式' : ''}`) +
+      (p.battery < 0 ? '' : card('電池', p.battery + '%', `${p.batTemp ? p.batTemp.toFixed(1) + '°C' : ''}${p.charging ? '　⚡充電中' : ''}${p.powerSave ? '　省電模式' : ''}`)) +
       card('手機溫度狀態', p.thermal >= 0 ? TH[p.thermal] || p.thermal : '—', '系統判斷') +
       card('儲存空間（剩）', p.diskTotal ? fmtSize(p.diskFree) : '—', p.diskTotal ? `共 ${fmtSize(p.diskTotal)}` : '') +
       card('網路', p.net ? (p.net.online ? (p.net.wifi ? 'Wi-Fi' : '行動網路') : '離線') : '—', p.net && p.net.metered ? '計量（會算流量）' : '');
