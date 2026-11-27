@@ -213,15 +213,16 @@ kit.act('tb_reset', async () => {
   [KEYS, GUIDE, MIC, SPLIT].forEach(a => { a.length = 0; }); DONE.clear(); for (const k in ANS) delete ANS[k]; keep();
   kit.log.w('測試結果清掉了，重新開始'); kit.redraw();
 });
-function report() {
+function reportText() {
   const p = kit.perf.cur || {}, now = new Date().toLocaleString('zh-TW', { hour12: false });
   const miss = TESTS.slice(1).filter(t => !DONE.has(t[0])).map(t => t[1] + ' ' + t[2]);
   const sec = [['總覽', `已測 ${5 - miss.length}／5${miss.length ? '；還沒測：' + miss.join('、') : '，全部測完'}`], ['你的判斷與量測', ansText()], ['引導測試結論', verdict()], ['系統資訊', infoText(getInfo())],
     ['效能（存報告當下）', p.cpu != null ? `App CPU ${Math.round(p.cpu)}%、記憶體可用 ${kit.fmtSize(p.ramFree)}／${kit.fmtSize(p.ramTotal)}、這個 App 用 ${kit.fmtSize(p.appMem)}` : ''],
     ['麥克風', MIC.join('\n')], ['分割畫面', SPLIT.slice().reverse().join('\n')],
     ['引導測試（實體動作 → 代碼）', guideText()], ['按鍵紀錄（舊→新）', KEYS.slice().reverse().join('\n')]];
-  return save('report', `Tbox 體檢報告　${now}　畫面 ${kit.uiVer}\n\n` + sec.map(([t, b]) => `== ${t} ==\n${b || '（沒測）'}`).join('\n\n'));
+  return `Tbox 體檢報告　${now}　畫面 ${kit.uiVer}\n\n` + sec.map(([t, b]) => `== ${t} ==\n${b || '（沒測）'}`).join('\n\n');
 }
+const report = () => save('report', reportText());
 kit.act('tb_report', () => { if (!N) return preview(); const p = report(); txt('hmMsg', p ? '已存到 ' + p + '（傳給 Claude 就好）' : '存檔失敗'); });
 
 // =====================================================================
@@ -546,4 +547,5 @@ kit.HELP.unshift(['Tbox 體檢', '五項測試照首頁的順序做；測完按�
 kit.remote.home = async () => ({ cards: [{ title: '已測', value: `${DONE.size}／5`, sub: '頁' }, { title: '按鍵紀錄', value: String(KEYS.length), sub: '筆' }], buttons: [{ label: '📦 存成一份報告', act: 'report' }] });
 kit.remote.homeAct = async () => report() || '存檔失敗';
 kit.remote.api('tbox', async () => ({ ok: true, info: infoText(getInfo()), verdict: verdict(), ans: ansText(), keys: KEYS.slice(0, 60), split: SPLIT.slice(0, 10), guide: G ? `進行中：第 ${G.i + 1} 步 ${STEPS[G.i]}` : guideText(), mic: MIC.slice(0, 10) }));
+kit.remote.api('report', async () => ({ ok: true, name: `report_${stamp()}.txt`, text: reportText() }));   // 遠端網頁直接下載報告
 })();

@@ -90,7 +90,8 @@ const TB = [['g', '🧭 引導測試', r => [r.verdict, r.guide, r.ans].filter(B
   ['k', '最近的按鍵（最新在上）', r => (r.keys || []).join('\n')], ['s', '分割畫面', r => (r.split || []).join('\n')], ['i', '系統資訊', r => r.info]];
 R.tbox = async again => {
   const r = await api('tbox');
-  if (!again) $('#main').innerHTML = '<div class="cols">' + TB.map(([k, t]) => `<div class="card"><b>${t}</b><pre id="tb${k}" class="small"></pre></div>`).join('') + '</div>';
+  if (!again) $('#main').innerHTML = '<div class="row"><button class="btn pri" id="dlr">⬇ 下載完整報告</button><span class="mut small">（存到這台電腦／手機，直接傳給 Claude）</span></div><div class="cols">' + TB.map(([k, t]) => `<div class="card"><b>${t}</b><pre id="tb${k}" class="small"></pre></div>`).join('') + '</div>';
+  if (!again) $('#dlr').onclick = async () => { const d = await api('report'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d.text], { type: 'text/plain' })); a.download = d.name; a.click(); };
   TB.forEach(([k, , f]) => { if (!again || k !== 'i') $('#tb' + k).textContent = f(r) || '（還沒有）'; });
 };
 R.log = async again => {
