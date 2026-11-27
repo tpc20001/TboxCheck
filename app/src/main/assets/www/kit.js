@@ -1,4 +1,4 @@
-// AndroidKit 架子（kit.js）— 選單、封面、效能、後台總控制、讓路、設定、遠端網頁、更新、LOG、實驗。
+// AndroidKit 架子（kit.js，Tbox 體檢精簡版）— 選單、效能、設定、遠端網頁、更新、LOG、實驗。
 // 新程式的功能寫在 app.js；這個檔通常不用改（要改也可以，一樣跟著熱更新）。
 // 原生功能：window.KIT（外殼 Bridge.kt）。在電腦瀏覽器預覽時沒有 KIT，所有原生功能都會安全地什麼都不做。
 'use strict';
@@ -330,7 +330,7 @@ kit.page({
       card('記憶體（可用）', p.ramTotal ? fmtSize(p.ramFree) : '—', p.ramTotal ? `共 ${fmtSize(p.ramTotal)}${p.ramLow ? '　⚠ 不夠了' : ''}` : '') +
       card('這個 App 用了', p.appMem ? fmtSize(p.appMem) : '—', '記憶體') +
       (p.battery < 0 ? '' : card('電池', p.battery + '%', `${p.batTemp ? p.batTemp.toFixed(1) + '°C' : ''}${p.charging ? '　⚡充電中' : ''}${p.powerSave ? '　省電模式' : ''}`)) +
-      card('手機溫度狀態', p.thermal >= 0 ? TH[p.thermal] || p.thermal : '—', '系統判斷') +
+      card('系統溫度狀態', p.thermal >= 0 ? TH[p.thermal] || p.thermal : '—', '系統判斷') +
       card('儲存空間（剩）', p.diskTotal ? fmtSize(p.diskFree) : '—', p.diskTotal ? `共 ${fmtSize(p.diskTotal)}` : '') +
       card('網路', p.net ? (p.net.online ? (p.net.wifi ? 'Wi-Fi' : '行動網路') : '離線') : '—', p.net && p.net.metered ? '計量（會算流量）' : '');
   },
@@ -385,8 +385,8 @@ kit.page({
 function drawPerm(box) {
   const e = jcall('env') || {};
   const row = (ok, name, act, help) => `<div class="srow"><div class="grow">${ok ? '✅' : '⚠'} ${name}<br><small class="mut">${help}</small></div>${ok ? '' : `<button class="btn sm" data-act="${act}">設定</button>`}</div>`;
-  box.innerHTML = `<b>手機權限</b>${N ? row(e.notify, '通知', 'ask_notify', '更新、遠端網頁的通知') +
-    row(e.canInstall, '安裝不明應用程式', 'ask_install', '外殼更新（換 APK）要用') : '<p class="mut">（預覽）手機上才看得到</p>'}
+  box.innerHTML = `<b>權限</b>${N ? row(e.notify, '通知', 'ask_notify', '更新、遠端網頁的通知') +
+    row(e.canInstall, '安裝不明應用程式', 'ask_install', '外殼更新（換 APK）要用') : '<p class="mut">（預覽）盒子上才看得到</p>'}
     <button class="btn sm" data-act="app_settings">打開這個 App 的系統設定</button>`;
 }
 kit.act('ask_notify', () => call('askNotify'));
@@ -402,11 +402,11 @@ function drawRemote(box) {
   const st = jcall('remoteStatus') || { on: false, ips: [] };
   const port = remotePort(), pin = cfg.get('remote_pin') || '';
   const urls = (st.ips || []).map(i => `<div class="row"><code class="grow">http://${esc(i.ip)}:${port}</code><small class="mut">${i.tailscale ? 'Tailscale' : esc(i.name)}</small><button class="btn sm" data-act="copy" data-arg="http://${esc(i.ip)}:${port}">複製</button></div>`).join('');
-  box.innerHTML = `<b>📡 遠端網頁</b><p class="mut small">在電腦（或別支手機）的瀏覽器打下面的網址，就能看後台、改設定、上傳更新包。同一個 Wi-Fi 才連得到；手機和電腦都裝 Tailscale 的話，用 100. 開頭那個在外面也能連。</p>
+  box.innerHTML = `<b>📡 遠端網頁</b><p class="mut small">在電腦（或手機）的瀏覽器打下面的網址，就能看體檢結果、LOG、上傳更新包。同一個 Wi-Fi／熱點才連得到；兩邊都裝 Tailscale 的話，用 100. 開頭那個在外面也能連。</p>
     <label class="srow"><div class="grow">開啟${st.on ? '　<span class="tag ok">開著</span>' : ''}</div><input type="checkbox" class="sw" id="rmOn" ${cfg.get('remote_on') ? 'checked' : ''}></label>
     <div class="srow"><div class="grow">埠<br><small class="mut">預設 ${kit.brand.web_port}，不要跟你其他程式撞到</small></div><input type="number" class="num" id="rmPort" value="${port}"></div>
     <div class="srow"><div class="grow">登入 PIN<br><small class="mut">至少 4 碼；錯 5 次鎖 5 分鐘</small></div><input type="text" class="num" id="rmPin" value="${esc(pin)}" inputmode="numeric"></div>
-    ${st.on ? urls || '<p class="mut">找不到這支手機的 IP（沒連網？）</p>' : ''}`;
+    ${st.on ? urls || '<p class="mut">找不到盒子的 IP（沒連網？）</p>' : ''}`;
   $('#rmOn', box).onchange = e => { remoteSet(e.target.checked, +$('#rmPort', box).value, $('#rmPin', box).value.trim()); drawRemote(box); };
   $('#rmPort', box).onchange = () => { cfg.set('remote_port', +$('#rmPort', box).value || 0); if (cfg.get('remote_on')) { remoteSet(true); drawRemote(box); } };
   $('#rmPin', box).onchange = () => { cfg.set('remote_pin', $('#rmPin', box).value.trim()); if (cfg.get('remote_on')) { remoteSet(true); drawRemote(box); } };
@@ -418,7 +418,7 @@ function remoteSet(on, port, pin) {
   if (p.length < 4) { kit.toast('先設 4 碼以上的 PIN'); cfg.set('remote_on', false); return; }
   const r = call('remoteStart', remotePort(), p);
   if (r === 'OK') { cfg.set('remote_on', true); kit.toast('遠端網頁開了'); }
-  else { cfg.set('remote_on', false); kit.toast(r || '（預覽）手機上才能開'); }
+  else { cfg.set('remote_on', false); kit.toast(r || '（預覽）盒子上才能開'); }
   keepAlive();
 }
 kit.act('copy', t => { call('copy', t); if (!N && navigator.clipboard) navigator.clipboard.writeText(t); kit.toast('複製了'); });
@@ -475,7 +475,7 @@ kit.act('cloud_go', () => {
     return;
   }
   kit.bar('cloud', '☁ 下載更新包中…', 'info'); upd.autoApply = true; log.upd(`下載畫面 ${j.version}`);
-  if (!N) { kit.toast('（預覽）手機上才能更新'); kit.unbar('cloud'); return; }
+  if (!N) { kit.toast('（預覽）盒子上才能更新'); kit.unbar('cloud'); return; }
   call('updFromUrl', base + encodeURIComponent(j.zip), j.zip_sha256 || '');
 });
 window.onUpdProg = s => { try { const r = JSON.parse(s); kit.bar('cloud', `☁ 下載中… ${r.pct >= 0 ? r.pct + '%' : fmtSize(r.done)}`, 'info'); } catch (e) {} };
@@ -513,12 +513,12 @@ function updSheet(i) {
 kit.act('upd_discard', () => { call('updDiscard'); kit.closeSheet(); });
 kit.act('upd_hot', () => { kit.closeSheet(); hotApply(upd.pending || {}); });
 kit.act('upd_next', () => { const r = call('updApply', 'next') || ''; kit.closeSheet(); kit.toast(r.startsWith('OK') ? '好了，下次打開 App 會換到新版' : r, 4000); });
-/** 熱更新：存好背景工作 → 換檔 → 畫面重新載入（工作會接回）。新版 15 秒內沒開好會自動換回 */
+/** 熱更新：換檔 → 畫面重新載入。新版 15 秒內沒開好會自動換回 */
 function hotApply(i) {
   try { sessionStorage.setItem('kit_after_upd', JSON.stringify({ page: nav.cur, from: kit.uiVer, to: i.version })); } catch (e) {}
   log.upd(`熱更新 ${kit.uiVer} → ${i.version}`);
   const r = call('updApply', 'hot');
-  if (r == null) { kit.toast('（預覽）手機上才能熱更新'); return; }
+  if (r == null) { kit.toast('（預覽）盒子上才能熱更新'); return; }
   if (!String(r).startsWith('OK')) { kit.toast(r, 5000); kit.unbar('cloud'); try { sessionStorage.removeItem('kit_after_upd'); } catch (e) {} }
 }
 kit.hotApply = hotApply;
@@ -540,13 +540,13 @@ kit.page({
     $('#updLog', el).innerHTML = cl.map(c => `<div class="cl"><b>${esc(c.version)}</b> <small class="mut">${esc(c.date || '')}</small><ul>${(c.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`).join('') || '<p class="mut">沒有紀錄</p>';
   },
 });
-kit.act('upd_pick', () => { if (!N) return kit.toast('（預覽）手機上才能選檔案'); call('updPick'); });
+kit.act('upd_pick', () => { if (!N) return kit.toast('（預覽）盒子上才能選檔案'); call('updPick'); });
 kit.act('upd_back', async () => { if (await kit.ask('換回上一版？', `換回 ${esc(call('prevVer'))}，畫面會重新載入。`, '換回')) call('updRollback'); });
 kit.act('upd_builtin', async () => { if (await kit.ask('回到 APK 內建的畫面？', `會換成 ${esc(call('builtinVer'))}，之後的更新包要再裝一次。`, '回到內建')) call('updBuiltin'); });
 
 // ---------- ⚙ 設定裡的 ☁ 雲端更新（第一次設定看 repo 裡的 GitHub設定教學.md）
 function drawCloud(box) {
-  box.innerHTML = `<b>☁ 雲端更新（GitHub）</b><p class="mut small">設定一次之後：AI 改好推到 GitHub，雲端自動打包，每支手機的 App 自己跳「☁ 有新版」。</p>
+  box.innerHTML = `<b>☁ 雲端更新（GitHub）</b><p class="mut small">設定一次之後：AI 改好推到 GitHub，雲端自動打包，盒子上的 App 自己跳「☁ 有新版」。</p>
     <div class="srow"><div class="grow">GitHub repo<br><small class="mut">帳號/repo，例如 tpc20001/MyApp${kit.brand.github ? '；空白＝用 ' + esc(kit.brand.github) : ''}</small></div><input type="text" id="ghRepo" value="${esc(cfg.get('gh_repo') || '')}" placeholder="${esc(kit.brand.github || '帳號/repo')}"></div>
     <label class="srow"><div class="grow">自動檢查（開 App 15 秒後、之後每小時）</div><input type="checkbox" class="sw" id="ghAuto" ${cfg.get('cloud_auto') ? 'checked' : ''}></label>
     <div class="row"><button class="btn" data-act="cloud_test">🔍 測試</button><button class="btn" data-act="copy_yml">📋 複製 build.yml</button></div><div id="ghRes" class="small"></div>`;
@@ -579,12 +579,12 @@ kit.page({
 });
 function showLog() {
   const f = $('#lgF') ? $('#lgF').value : 'app_log.txt', q = ($('#lgQ') || {}).value || '';
-  let t = call('logTail', f, 300000); if (t == null) t = '（預覽）手機上才有 LOG';
+  let t = call('logTail', f, 300000); if (t == null) t = '（預覽）盒子上才有 LOG';
   let lines = t.split('\n'); if (q) lines = lines.filter(l => l.toLowerCase().includes(q.toLowerCase()));
   const o = $('#lgT'); if (o) o.textContent = lines.slice(-1500).reverse().join('\n') || '（空的）';
 }
 kit.act('log_reload', () => kit.redraw());
-kit.act('log_export', () => { if (!N) return kit.toast('（預覽）手機上才能匯出'); call('logExport', 7); });
+kit.act('log_export', () => { if (!N) return kit.toast('（預覽）盒子上才能匯出'); call('logExport', 7); });
 kit.act('log_clear', async () => { const f = $('#lgF').value; if (await kit.ask('清空 ' + f + '？', '只清這一個檔。', '清空', true)) { call('logClear', f); log.w('清空 LOG：' + f); kit.redraw(); } });
 
 // =====================================================================
