@@ -145,7 +145,7 @@ kit.sheet = (...a) => {
   setTimeout(() => {
     if ($('#sheet').hidden || $('#sheet').contains(document.activeElement)) return;
     const l = focusables($('#sheet'));
-    focusEl(l.find(x => x.classList.contains('on')) || l.find(x => x.classList.contains('pri')) || l[0]);   // 選目前的值或主要按鈕
+    focusEl(l.find(x => x.classList.contains('on')) || l.find(x => x.classList.contains('pri')) || l.find(x => x.dataset.k === 'no') || l[0]);   // 目前的值／主要按鈕；危險的確認先停在「取消」
   }, 60);
   return c;
 };
