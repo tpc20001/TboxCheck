@@ -579,10 +579,7 @@ window.__kitRemote = async s => {
   } catch (e) { log.err('遠端 API ' + q.path, e); res = { ok: false, msg: String(e && e.message || e) }; }
   call('remoteReply', q.id, JSON.stringify(res == null ? { ok: true } : res));
 };
-API.state = async () => ({
-  ok: true, app: kit.brand, ui: kit.uiVer, shell: call('shell'), page: nav.cur,
-  perf: perf.cur, cloud: upd.cloud ? { version: upd.cloud.version, shell: upd.cloud.shell } : null,
-});
+API.state = async () => ({ ok: true, ui: kit.uiVer, shell: call('shell'), page: nav.cur });   // 遠端網頁拿來確認登入
 API.log = async (b, q) => {
   const name = (new URLSearchParams(q || '')).get('f') || 'app_log.txt';
   return { ok: true, files: jcall('logList') || [], name, text: call('logTail', name, 200000) || '' };
