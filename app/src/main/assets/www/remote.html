@@ -95,9 +95,9 @@ R.tbox = async again => {
   const r = await api('tbox');
   if (!again) $('#main').innerHTML = `<div class="card"><b>🧭 引導測試</b><pre id="tbG" class="small" style="white-space:pre-wrap"></pre></div><div class="card"><b>麥克風</b><pre id="tbM" class="small" style="white-space:pre-wrap"></pre></div><div class="card"><b>最近的按鍵（最新在上）</b><pre id="tbK" class="small" style="white-space:pre-wrap"></pre></div><div class="card"><b>分割畫面</b><pre id="tbS" class="small" style="white-space:pre-wrap"></pre></div><div class="card"><b>系統資訊</b><pre id="tbI" class="small" style="white-space:pre-wrap"></pre></div>`;
   $('#tbK').textContent = (r.keys || []).join('\n') || '（還沒有）';
-  $('#tbG').textContent = r.guide || '（還沒做）'; $('#tbM').textContent = (r.mic || []).join('\n') || '（還沒有）';
+  $('#tbG').textContent = [r.verdict, r.guide, r.ans].filter(Boolean).join('\n\n') || '（還沒做）'; $('#tbM').textContent = (r.mic || []).join('\n') || '（還沒有）';
   $('#tbS').textContent = (r.split || []).join('\n') || '（還沒有）';
-  if (!again) $('#tbI').textContent = JSON.stringify(r.info || {}, null, 1);
+  if (!again) $('#tbI').textContent = r.info || '';
 };
 R.log = async again => {
   if (again) return;
