@@ -2,6 +2,8 @@
 
 > **這個專案是 Tbox 體檢（TboxCheck）**：從 AndroidKit 改來，已經**拿掉**背景工作（kit.kind／kit.jobs）、⚖ 自動讓路、🧪 實驗工作區、🖥 後台頁、使用情形存取、忽略省電權限、SQLite 資料庫（資料都用 kit.data 存），以及外殼的 pickText／vibrate／keepOn／secure／paste／shareText／reload／restart／notify／net／ips／apps。下面講到這些的段落請略過。
 > 這個 App 的功能在 `app.js`（旋鈕焦點、五個測試頁、報告）；原生功能在 `Tbox.kt`，由 `Bridge.kt` 轉接。
+> 車上**只有旋鈕、沒有觸控和鍵盤**：新功能不能要求打字（例：遠端 PIN 沒設就自動產生；LOG 用按鈕篩選）。旋轉經過設定 `rot_inv`（旋轉方向反過來）。
+> `tools/check.py` 會警告「外殼有、畫面沒用到的功能」和「樣式表沒用到的 class」——看到就刪，保持精簡。
 
 
 這是一個 **Android App 的空架子**（Kotlin 外殼＋WebView 畫面）。基礎功能都已經做好、調好了。你（AI）的工作是在上面**加新程式的功能**，不要重寫已經有的東西。
