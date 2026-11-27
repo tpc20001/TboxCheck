@@ -122,6 +122,8 @@ kit.go = (id, noHist) => {
   go0(id, noHist);
   const pg = $('#page');                       // 架子的頁（設定、LOG、更新…）上面也放同一排分頁
   if (pg && !$('.tb-strip', pg)) pg.insertAdjacentHTML('afterbegin', strip(kit.nav.cur));
+  const k = TESTS.findIndex(t => t[0] === kit.nav.cur);   // 測試頁最下面：直接到下一項（最後一項回首頁存報告）
+  if (pg && k > 0) { const [nid, ic, nm] = TESTS[k < 5 ? k + 1 : 0]; pg.insertAdjacentHTML('beforeend', `<div class="row end"><button class="btn" data-go="${nid}">${k < 5 ? `下一項：${ic} ${nm}` : '回首頁存報告'} ▶</button></div>`); }
   setTimeout(() => {
     if (!$('#sheet').hidden) return;
     const ae = document.activeElement;
@@ -276,9 +278,7 @@ kit.page({
   id: 'tb_crop', title: '裁切測試', icon: '②',
   render(el) {
     el.innerHTML = strip('tb_crop') + `<div class="card"><b>畫面會被切掉多少？</b>
-      <p>按下面的按鈕，畫面會鋪滿 1～1000 號格子（50 欄 × 20 列）。四邊顏色：<b style="color:#f55">上紅</b>、<b style="color:#5d5">下綠</b>、<b style="color:#69f">左藍</b>、<b style="color:#ee4">右黃</b>。</p>
-      <p>格子畫面裡：按「確認」切換<b>全螢幕／一般</b>，按其他任何鍵（或轉旋鈕以外的動作、返回）離開。</p>
-      <p class="mut">看完回來按下面的答案；有被切掉的話，最好再拍一張照片。</p>
+      <p>按 ▶ 會鋪滿 1～1000 號格子（50×20），四邊：<b style="color:#f55">上紅</b>、<b style="color:#5d5">下綠</b>、<b style="color:#69f">左藍</b>、<b style="color:#ee4">右黃</b>。格子裡按「確認」切換<b>全螢幕／一般</b>，其他鍵或返回離開（轉旋鈕不會離開）。看完回來按答案；有被切到最好拍照。</p>
       <div class="row tb-big"><button class="btn pri" data-act="tb_crop_open">▶ 開始裁切測試</button></div>
       ${ask('裁切・一般模式', '一般模式：四邊（1、50、951、1000）都看得到？', ['都看得到', '有被切掉'])}${ask('裁切・全螢幕', '全螢幕：四邊都看得到？', ['都看得到', '有被切掉', '沒差別'])}</div>`;
   },
