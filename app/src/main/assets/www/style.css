@@ -89,7 +89,6 @@ body.drawer #scrim{display:block}
 .grid2 .card{margin:0}
 .stat{display:flex;flex-direction:column}
 .stat b{font-size:20px;margin:2px 0;font-variant-numeric:tabular-nums}
-canvas{width:100%;display:block}
 
 /* 更新、LOG */
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:4px 0 8px}

@@ -296,11 +296,10 @@ kit.onCfg('freeze_sec', v => call('freezeMs', Math.round((+v || 2) * 1000)));
 // =====================================================================
 // 📊 效能：每 3 秒量一次（App CPU、記憶體、電池、溫度、空間），留最近 10 分鐘畫曲線
 // =====================================================================
-const perf = kit.perf = { cur: {}, hist: [] };
+const perf = kit.perf = { cur: {} };
 function samplePerf() {
   const p = jcall('perf') || demoPerf();
-  perf.cur = p; perf.hist.push({ t: now(), cpu: p.cpu, temp: p.batTemp, ram: p.ramTotal ? 100 - p.ramFree / p.ramTotal * 100 : 0 });
-  if (perf.hist.length > 200) perf.hist.shift();
+  perf.cur = p;
   const s = $('#fPerf');
   if (s) s.textContent = `CPU ${p.cpu >= 0 ? Math.round(p.cpu) : '-'}%${p.batTemp ? '　🌡' + p.batTemp.toFixed(0) + '°' : ''}${p.battery >= 0 ? '　🔋' + p.battery + '%' : ''}`;
 }
@@ -322,7 +321,7 @@ function keepAlive() {
 const TH = ['正常', '微熱', '中等', '嚴重', '危急', '緊急', '關機'];
 kit.page({
   id: 'perf', title: '效能', icon: '📊',
-  render(el) { el.innerHTML = `<div id="pfCards" class="grid2"></div><div class="card"><b>最近 10 分鐘</b><canvas id="pfChart" height="170"></canvas><div class="small mut"><span style="color:#e51e63">■</span> App CPU %　<span style="color:#4dabf7">■</span> 記憶體使用 %　<span style="color:#fab005">■</span> 電池溫度 °C</div></div>`; },
+  render(el) { el.innerHTML = '<div id="pfCards" class="grid2"></div>'; },
   refresh(el) {
     const p = perf.cur;
     const card = (t, v, s) => `<div class="card stat"><small class="mut">${t}</small><b>${v}</b><small class="mut">${s || ''}</small></div>`;
@@ -334,18 +333,8 @@ kit.page({
       card('手機溫度狀態', p.thermal >= 0 ? TH[p.thermal] || p.thermal : '—', '系統判斷') +
       card('儲存空間（剩）', p.diskTotal ? fmtSize(p.diskFree) : '—', p.diskTotal ? `共 ${fmtSize(p.diskTotal)}` : '') +
       card('網路', p.net ? (p.net.online ? (p.net.wifi ? 'Wi-Fi' : '行動網路') : '離線') : '—', p.net && p.net.metered ? '計量（會算流量）' : '');
-    drawChart($('#pfChart', el));
   },
 });
-function drawChart(cv) {
-  if (!cv) return; const w = cv.clientWidth || 300, h = 170; cv.width = w * 2; cv.height = h * 2;
-  const g = cv.getContext('2d'); g.scale(2, 2); g.clearRect(0, 0, w, h);
-  g.strokeStyle = 'rgba(128,128,128,.25)'; g.lineWidth = 1;
-  [0, 25, 50, 75, 100].forEach(v => { const y = h - 10 - v / 100 * (h - 20); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); });
-  const H = perf.hist; if (H.length < 2) return;
-  const line = (key, color, max) => { g.strokeStyle = color; g.lineWidth = 2; g.beginPath(); H.forEach((p, i) => { const x = i / (H.length - 1) * w, v = Math.max(0, Math.min(max, +p[key] || 0)), y = h - 10 - v / max * (h - 20); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
-  line('cpu', '#e51e63', 100); line('ram', '#4dabf7', 100); line('temp', '#fab005', 60);
-}
 
 // =====================================================================
 // ⚙ 設定頁
