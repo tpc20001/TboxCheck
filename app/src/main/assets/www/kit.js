@@ -338,15 +338,15 @@ kit.page({
 
 // =====================================================================
 // ⚙ 設定頁
-//   一般的設定一行一個：kit.setting({ sec:'區塊', k:'key', label:'名稱', type:'bool'|'num'|'text'|'select', opts:[[值,'名稱']], help:'說明', remote:true（遠端網頁也能改） })
+//   一般的設定一行一個：kit.setting({ sec:'區塊', k:'key', label:'名稱', type:'bool'|'num'|'text'|'select', opts:[[值,'名稱']], help:'說明' })
 //   預設值放 kit.DEFAULTS.key
 // =====================================================================
 kit.SETTINGS = [];
 kit.setting = row => kit.SETTINGS.push(row);
 [
-  { sec: '一般', k: 'auto_restart', label: '閃退自動重開', type: 'bool', help: '10 分鐘內第 3 次閃退就不再重開', remote: true },
+  { sec: '一般', k: 'auto_restart', label: '閃退自動重開', type: 'bool', help: '10 分鐘內第 3 次閃退就不再重開' },
   { sec: '一般', k: 'freeze_sec', label: '畫面卡住超過幾秒記到 LOG', type: 'num', min: 1, max: 30, unit: '秒' },
-  { sec: '一般', k: 'keep_alive', label: '遠端網頁開著時顯示常駐通知（切到背景才不會被系統關掉）', type: 'bool', remote: true },
+  { sec: '一般', k: 'keep_alive', label: '遠端網頁開著時顯示常駐通知（切到背景才不會被系統關掉）', type: 'bool' },
 ].forEach(kit.setting);
 kit.onCfg('auto_restart', v => call('setAutoRestart', !!v));
 
@@ -625,14 +625,6 @@ API.state = async () => ({
   ok: true, app: kit.brand, ui: kit.uiVer, shell: call('shell'), page: nav.cur,
   perf: perf.cur, cloud: upd.cloud ? { version: upd.cloud.version, shell: upd.cloud.shell } : null,
 });
-API.cfg = async () => ({ ok: true, rows: kit.SETTINGS.filter(r => r.remote).map(r => Object.assign({}, r, { v: cfg.get(r.k) })) });
-API.cfg_set = async b => {
-  const r = kit.SETTINGS.find(x => x.k === b.k && x.remote);
-  if (r) { cfg.set(b.k, rowValue(r, b.v)); log.w(`📡 遠端改設定 ${b.k}`); }
-  else return { ok: false, msg: '這個不能從遠端改' };
-  if (nav.cur === 'set') kit.redraw();
-  return { ok: true };
-};
 API.log = async (b, q) => {
   const name = (new URLSearchParams(q || '')).get('f') || 'app_log.txt';
   return { ok: true, files: jcall('logList') || [], name, text: call('logTail', name, 200000) || '' };
