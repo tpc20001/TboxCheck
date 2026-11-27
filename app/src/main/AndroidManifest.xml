@@ -32,10 +32,8 @@
         </intent>
         <package android:name="com.google.android.youtube" />
         <package android:name="com.google.android.youtube.tv" />
-        <package android:name="com.google.android.apps.youtube.music" />
         <package android:name="com.google.android.apps.maps" />
         <package android:name="com.google.android.googlequicksearchbox" />
-        <package android:name="com.android.vending" />
     </queries>
     <application
         android:name=".App"

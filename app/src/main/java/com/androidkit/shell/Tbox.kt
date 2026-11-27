@@ -118,10 +118,8 @@ object Tbox {
     private val KNOWN = listOf(
         "YouTube" to "com.google.android.youtube",
         "YouTube TV 版" to "com.google.android.youtube.tv",
-        "YouTube Music" to "com.google.android.apps.youtube.music",
         "Google 地圖" to "com.google.android.apps.maps",
         "Google（語音助理）" to "com.google.android.googlequicksearchbox",
-        "Play 商店" to "com.android.vending",
     )
 
     private fun ver(pkg: String): String? = try {

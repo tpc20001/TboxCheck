@@ -1,5 +1,14 @@
 [
  {
+  "version": "0.1.33",
+  "date": "2026-11-27",
+  "notes": [
+   "（外殼 S9）",
+   "選取框顏色改用一個變數（深色黃、淺色藍），樣式更短",
+   "常用 App 清單只留 YouTube、YouTube TV、Google 地圖、Google 語音助理"
+  ]
+ },
+ {
   "version": "0.1.32",
   "date": "2026-11-27",
   "notes": [

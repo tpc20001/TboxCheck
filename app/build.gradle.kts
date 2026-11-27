@@ -10,7 +10,7 @@ plugins {
 val brand = groovy.json.JsonSlurper().parse(file("src/main/assets/www/brand.json")) as Map<String, Any?>
 
 // ── 外殼版本：改了 Kotlin／AndroidManifest／圖示時才加一（tools/bump.py --shell）。只改畫面不用動
-val SHELL = 8
+val SHELL = 9
 
 // ── 簽章：keystore/app.jks＋keystore/pass.txt（BUILD_AND_INSTALL.bat 第一次會自動產生；雲端用 Secrets）
 val ksFile = rootProject.file("keystore/app.jks")
