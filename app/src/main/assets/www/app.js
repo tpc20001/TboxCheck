@@ -282,7 +282,7 @@ function ovOpen(id, html) {
   try { document.activeElement && document.activeElement.blur(); } catch (e) {}
   return d;
 }
-const ovDone = () => { kit.fit(); setTimeout(nextFocus, 60); };
+const ovDone = sel => { kit.fit(); setTimeout(() => (sel && $(sel) ? focusEl($(sel)) : nextFocus()), 60); };
 // 做完一段測試：焦點直接跳到要回答的按鈕（沒有就跳「下一項」），少轉幾格
 const nextFocus = () => { const q = $$('#page .tb-q').find(x => !$('.pri', x)); focusEl((q && $('button', q)) || $('#page .row.end [data-go]') || focusables()[0]); };
 kit.page({
@@ -540,7 +540,7 @@ kit.page({
 kit.act('tb_split_pair', a => { if (!N) return preview(); const [l, r, how] = a.split('|'); call('splitPair', l, r, how); });
 // 方法三（計畫書路線 A）：在自己的 App 裡左右各放一個網頁版（YouTube 嵌入、Google 地圖嵌入），看順不順
 let emb = null;
-function embClose() { if (!emb) return; emb.remove(); emb = null; call('immersive', false); ovDone(); }
+function embClose() { if (!emb) return; emb.remove(); emb = null; call('immersive', false); ovDone('[data-arg^="分割・方法三|"]'); }
 kit.act('tb_embed', () => {
   if (emb) return;
   emb = ovOpen('tbEmb', `<iframe src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1&mute=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>
