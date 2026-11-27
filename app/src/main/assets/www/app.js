@@ -398,7 +398,7 @@ kit.act('tb_keys_save', () => { if (!N) return preview(); const p = save('keys',
 // =====================================================================
 // ④ 麥克風：語音辨識、Google 介面辨識、收音音量
 // =====================================================================
-let micPending = null;
+let micPending = null, micChain = false;
 const bar = f => { const n = Math.max(0, Math.min(30, Math.round((+f || 0) * 30))); return '█'.repeat(n) + '░'.repeat(30 - n); };
 const micSt = t => txt('tmSt', t), micRes = t => txt('tmRes', t);
 const micLog = m => { MIC.unshift(new Date().toLocaleTimeString('zh-TW') + ' ' + m); if (MIC.length > 30) MIC.pop(); kit.log.w('🎤 ' + m); txt('tmHist', MIC.slice(0, 8).join('\n')); };
@@ -430,21 +430,23 @@ window.onSpeech = s => {
 window.onMicLevel = s => {
   try {
     const o = JSON.parse(s);
-    if (o.err) { micSt('收音失敗：' + o.err); micLog('收音測試失敗：' + o.err); return; }
+    if (o.err) { micChain = false; micSt('收音失敗：' + o.err); micLog('收音測試失敗：' + o.err); return; }
     const db = o.peak > 0 ? Math.round(20 * Math.log10(o.peak / 32767)) + ' dB' : '-∞ dB';
     if (!o.done) { micRes(`收音裝置：${o.dev}\n音量 ${bar(o.peak / 32767)} ${db}`); return; }
     const m = `完成。收音裝置：${o.dev}，最大音量 ${db}${o.peak < 50 ? '（幾乎沒聲音，可能收不到麥克風）' : ''}`;
     micSt(m); micLog('收音測試：' + m);
+    if (micChain) { micChain = false; setTimeout(() => { micSt('接著語音辨識：請說「導航到中山二路全家」'); call('speechStart', 'zh-TW'); }, 800); }
   } catch (e) { kit.log.err('收音測試', e); }
 };
 kit.page({
   id: 'tb_mic', title: '④ 麥克風', icon: '④',
   render(el) {
-    el.innerHTML = strip('tb_mic') + `<div class="row tb-big"><button class="btn pri" data-act="tb_level">🔊 收音音量測試 5 秒</button><button class="btn pri" data-act="tb_speech">🎤 語音辨識</button><button class="btn" data-act="tb_speech_ui">用 Google 介面辨識</button></div>
-      <div class="card"><div id="tmSt" class="tb-st">先按「收音音量測試」邊說話邊看音量；再按「語音辨識」說一句，例如：導航到中山二路全家。</div><div id="tmRes" class="tb-res"></div></div>
+    el.innerHTML = strip('tb_mic') + `<div class="row tb-big"><button class="btn pri" data-act="tb_mic_all">▶ 一鍵測試（音量 → 語音）</button><button class="btn" data-act="tb_level">🔊 只測音量</button><button class="btn" data-act="tb_speech">🎤 只測語音</button><button class="btn" data-act="tb_speech_ui">Google 介面</button></div>
+      <div class="card"><div id="tmSt" class="tb-st">按「一鍵測試」：先收音 4 秒看音量，接著自動開始語音辨識。</div><div id="tmRes" class="tb-res"></div></div>
       <pre id="tmHist" class="tb-log small">${esc(MIC.slice(0, 8).join('\n'))}</pre>`;
   },
 });
+kit.act('tb_mic_all', () => needMic(() => { micChain = true; micRes(''); micSt('第 1 步：收音 4 秒，請說話或拍手…'); call('micLevel', 4); }));
 kit.act('tb_level', () => needMic(() => { micRes(''); micSt('收音中 5 秒，請說話或拍手…'); call('micLevel', 5); }));
 kit.act('tb_speech', () => needMic(() => { micRes(''); micSt('準備中…'); call('speechStart', 'zh-TW'); }));
 kit.act('tb_speech_ui', () => { if (!N) return preview(); micSt('打開 Google 語音介面…'); call('speechUi', 'zh-TW'); });
@@ -460,13 +462,13 @@ window.onSplit = s => {
 kit.page({
   id: 'tb_split', title: '⑤ 分割畫面', icon: '⑤',
   render(el) {
-    el.innerHTML = strip('tb_split') + `<div class="row tb-big"><button class="btn pri" data-act="tb_split_pair">左 YouTube｜右 地圖（自由視窗）</button><button class="btn" data-act="tb_split_adj">相鄰分割（實驗）</button></div>
+    el.innerHTML = strip('tb_split') + `<div class="row tb-big"><button class="btn pri" data-act="tb_split_pair" data-arg="youtube|maps">左 YouTube｜右 地圖</button><button class="btn" data-act="tb_split_pair" data-arg="maps|youtube">左 地圖｜右 YouTube</button><button class="btn" data-act="tb_split_adj">相鄰分割（實驗）</button></div>
       <div class="row"><button class="btn" data-act="tb_open" data-arg="youtube">只開 YouTube</button><button class="btn" data-act="tb_open" data-arg="maps">只開 Google 地圖</button></div>
       <div class="card"><p class="small">測之前先把 YouTube 和地圖從「最近使用」清掉，已經開著的視窗通常不會被搬動。<br>請回報：有沒有左右並排、各佔多大、旋鈕能不能在兩邊切換。結果也會記到 📜 LOG。</p>
       <pre id="tsLog" class="tb-log small">${esc(SPLIT.slice(0, 8).join('\n'))}</pre></div>`;
   },
 });
-kit.act('tb_split_pair', () => { if (!N) return preview(); call('splitPair', 'youtube', 'maps'); });
+kit.act('tb_split_pair', a => { if (!N) return preview(); const [l, r] = a.split('|'); call('splitPair', l, r); });
 kit.act('tb_split_adj', () => { if (!N) return preview(); call('launchApp', 'youtube', 'adjacent'); });
 kit.act('tb_open', a => { if (!N) return preview(); call('launchApp', a, 'full'); });
 
