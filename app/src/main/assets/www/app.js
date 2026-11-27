@@ -210,7 +210,8 @@ kit.act('tb_reset', async () => {
 });
 function report() {
   const p = kit.perf.cur || {}, now = new Date().toLocaleString('zh-TW', { hour12: false });
-  const sec = [['你的判斷', ansText()], ['引導測試結論', verdict()], ['系統資訊', infoText(getInfo())],
+  const miss = TESTS.slice(1).filter(t => !DONE.has(t[0])).map(t => t[1] + ' ' + t[2]);
+  const sec = [['總覽', `已測 ${5 - miss.length}／5${miss.length ? '；還沒測：' + miss.join('、') : '，全部測完'}`], ['你的判斷', ansText()], ['引導測試結論', verdict()], ['系統資訊', infoText(getInfo())],
     ['效能（存報告當下）', p.cpu != null ? `App CPU ${Math.round(p.cpu)}%、記憶體可用 ${kit.fmtSize(p.ramFree)}／${kit.fmtSize(p.ramTotal)}、這個 App 用 ${kit.fmtSize(p.appMem)}` : ''],
     ['麥克風', MIC.join('\n')], ['分割畫面', SPLIT.slice().reverse().join('\n')],
     ['引導測試（實體動作 → 代碼）', guideText()], ['按鍵紀錄（舊→新）', KEYS.slice().reverse().join('\n')]];
