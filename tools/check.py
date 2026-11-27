@@ -73,6 +73,9 @@ if idle: warn('外殼有、畫面沒用到：' + ', '.join(idle))
 # 樣式表裡的 class 都要有人用（沒用的就刪）
 css = re.sub(r'/\*.*?\*/', '', read(os.path.join(WWW, 'style.css')), flags=re.S)
 dead = sorted(c for c in set(re.findall(r'\.([a-zA-Z][\w-]*)', css)) if not re.search(r'(?<![\w-])' + re.escape(c) + r'(?![\w-])', js_all))
+acts = set(re.findall(r"kit\.act\('(\w+)'", js_all))
+idle_acts = sorted(a for a in acts if not re.search(r'data-act="' + a + '"|data-act=' + a + r'\b|ACTS\.' + a, js_all) and js_all.count("'" + a + "'") < 2)
+if idle_acts: warn('kit.act 有、沒有按鈕會叫：' + ', '.join(idle_acts))
 if dead: warn('style.css 有、畫面沒用到的 class：' + ', '.join(dead))
 else: ok('樣式表的 class 都有用到')
 
