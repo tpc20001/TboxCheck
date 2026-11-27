@@ -262,6 +262,14 @@ kit.act('tb_info_re', () => { const b = $('#tiBody'); if (b) b.innerHTML = infoC
 // ② 裁切測試：鋪滿 1～1000 號格子（50 欄 × 20 列），四邊上紅、下綠、左藍、右黃
 // =====================================================================
 let crop = null, cropImm = false;
+// 蓋滿整個畫面的層（裁切格子、內嵌網頁）：用真正的螢幕大小，不跟介面縮放；關掉後焦點回這頁
+function ovOpen(id, html) {
+  document.documentElement.style.zoom = '';
+  const d = document.createElement('div'); d.id = id; d.innerHTML = html; document.body.appendChild(d);
+  try { document.activeElement && document.activeElement.blur(); } catch (e) {}
+  return d;
+}
+const ovDone = () => { kit.fit(); setTimeout(() => focusIn($('#page')), 60); };
 kit.page({
   id: 'tb_crop', title: '② 裁切測試', icon: '②',
   render(el) {
@@ -290,22 +298,15 @@ function cropLabel() {
 }
 function cropOpen() {
   if (crop) return;
-  document.documentElement.style.zoom = '';           // 格子要用真正的螢幕大小，不跟介面縮放
-  crop = document.createElement('div');
-  crop.id = 'tbCrop'; crop.innerHTML = cropHtml();
-  crop.onclick = () => cropClose();
-  document.body.appendChild(crop);
+  crop = ovOpen('tbCrop', cropHtml()); crop.onclick = cropClose;
   cropImm = false; cropLabel();
-  try { document.activeElement && document.activeElement.blur(); } catch (e) {}
   kit.log.w('裁切測試：打開');
 }
 function cropClose() {
   if (!crop) return;
   crop.remove(); crop = null;
   if (cropImm) { call('immersive', false); cropImm = false; }
-  kit.fit();
-  kit.log.w('裁切測試：關閉');
-  setTimeout(() => focusIn($('#page')), 60);
+  kit.log.w('裁切測試：關閉'); ovDone();
 }
 function cropToggle() {
   cropImm = !cropImm;
@@ -520,15 +521,11 @@ kit.page({
 kit.act('tb_split_pair', a => { if (!N) return preview(); const [l, r, how] = a.split('|'); call('splitPair', l, r, how); });
 // 方法三（計畫書路線 A）：在自己的 App 裡左右各放一個網頁版（YouTube 嵌入、Google 地圖嵌入），看順不順
 let emb = null;
-function embClose() { if (!emb) return; emb.remove(); emb = null; call('immersive', false); kit.fit(); setTimeout(() => focusIn($('#page')), 60); }
+function embClose() { if (!emb) return; emb.remove(); emb = null; call('immersive', false); ovDone(); }
 kit.act('tb_embed', () => {
   if (emb) return;
-  document.documentElement.style.zoom = '';
-  emb = document.createElement('div'); emb.id = 'tbEmb';
-  emb.innerHTML = `<iframe src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1&mute=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>
-    <iframe src="https://maps.google.com/maps?q=${encodeURIComponent('台北車站')}&z=15&output=embed"></iframe><div class="tb-embl">方法三：App 內嵌網頁版　按任何鍵離開</div>`;
-  document.body.appendChild(emb); call('immersive', true);
-  try { document.activeElement && document.activeElement.blur(); } catch (e) {}
+  emb = ovOpen('tbEmb', `<iframe src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1&mute=1&playsinline=1" allow="autoplay; encrypted-media"></iframe>
+    <iframe src="https://maps.google.com/maps?q=${encodeURIComponent('台北車站')}&z=15&output=embed"></iframe><div class="tb-embl">方法三：App 內嵌網頁版　按任何鍵離開</div>`); call('immersive', true);
   window.onSplit('方法三：App 內嵌網頁版（左 YouTube 嵌入、右 Google 地圖嵌入）已打開，請看能不能播、順不順');
 });
 kit.act('tb_split_adj', () => { if (!N) return preview(); call('launchApp', 'youtube', 'adjacent'); });
