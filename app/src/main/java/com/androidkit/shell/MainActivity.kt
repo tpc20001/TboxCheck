@@ -82,6 +82,8 @@ class MainActivity : AppCompatActivity() {
         stageRoot = root
         applyStage()
         root.post { applyStage() }   // 量到可用的畫面大小後再排一次（扣掉系統列）
+        // 轉橫／直、分割視窗大小變了：重排（不然上面的車機畫面會被下面的虛擬旋鈕蓋住）
+        root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) root.post { applyStage() } }
         Host.attach(this, stage)
         incoming(intent)
     }
@@ -170,7 +172,8 @@ class MainActivity : AppCompatActivity() {
             val w = (CAR_W / CAR_DENSITY * dm.density).roundToInt(); val h = (CAR_H / CAR_DENSITY * dm.density).roundToInt()
             val pw = root.width.takeIf { it > 0 } ?: dm.widthPixels
             val ph = root.height.takeIf { it > 0 } ?: dm.heightPixels
-            val k = minOf(pw / w.toFloat(), ph * 0.70f / h)
+            val padMin = 130 * dm.density                       // 虛擬旋鈕最少留這麼高（橫放時可以很小）
+            val k = minOf(pw / w.toFloat(), (ph - padMin).coerceAtLeast(ph * 0.5f) / h)
             stage.layoutParams = FrameLayout.LayoutParams(w, h, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
             stage.pivotX = w / 2f; stage.pivotY = 0f
             stage.scaleX = k; stage.scaleY = k
