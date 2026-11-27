@@ -58,7 +58,7 @@ repo → **Actions**：
 - 紅色：點進去，把紅字截圖給 Claude
 
 ## 8. 裝到盒子上
-綠了之後，repo 右邊會出現 **Releases**，裡面有 `TboxCheck_V版本_S外殼.apk`（例如 `TboxCheck_V0.1.45_S9.apk`）。兩種裝法：
+綠了之後，repo 右邊會出現 **Releases**，裡面有 `TboxCheck_V版本_S外殼.apk`（例如 `TboxCheck_V0.1.60_S12.apk`）。兩種裝法：
 - 在盒子上用瀏覽器打開 `github.com/你的帳號/TboxCheck/releases` → 下載 APK → 安裝。
 - 或者把桌面 `TboxCheck` 資料夾裡的 APK 放進 TF 卡，在盒子上安裝。兩個用的是同一把鑰匙，之後都能直接更新。
 
