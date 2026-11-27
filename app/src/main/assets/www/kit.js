@@ -566,11 +566,9 @@ kit.page({
 // =====================================================================
 // 📡 遠端網頁的 API（remote.html 用 fetch('/api/名稱') 叫）
 //   加自己的：kit.remote.api('名稱', async (body, query) => ({ … }))
-//   遠端首頁的內容：kit.remote.home = async () => ({ cards:[{title, value, sub}], buttons:[{label, act}] })
-//                  按鈕按下：kit.remote.homeAct = async act => '回給遠端的訊息'
 // =====================================================================
 const API = {};
-kit.remote = { api: (name, fn) => { API[name] = fn; }, home: null, homeAct: null };
+kit.remote = { api: (name, fn) => { API[name] = fn; } };
 window.__kitRemote = async s => {
   let q; try { q = JSON.parse(s); } catch (e) { return; }
   let res;
@@ -593,8 +591,6 @@ API.upd = async () => ({ ok: true, ui: kit.uiVer, shell: call('shell'), prev: ca
 API.upd_check = async () => cloudCheck(true);
 API.upd_go = async () => { ACTS.cloud_go(); return { ok: true, msg: '開始更新，App 畫面會重新載入' }; };
 API.upd_apply = async () => { const i = jcall('updPendingInfo') || {}; if (!i.ok) return { ok: false, msg: (i.problems || ['沒有待裝的更新包']).join('；') }; kit.unbar('upd'); setTimeout(() => hotApply(i), 500); return { ok: true, msg: `換到 ${i.version} 中…（15 秒內沒開好會自動換回）` }; };
-API.home = async () => (kit.remote.home ? kit.remote.home() : { cards: [], buttons: [] });
-API.home_act = async b => ({ ok: true, msg: kit.remote.homeAct ? await kit.remote.homeAct(b.act) : '' });
 
 // =====================================================================
 // 啟動

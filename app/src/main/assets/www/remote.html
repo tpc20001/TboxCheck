@@ -21,8 +21,6 @@ main{max-width:980px;margin:0 auto;padding:12px}
 .card>b:first-child{display:block;margin-bottom:6px}
 .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
 .mut{color:var(--mut)}.small{font-size:12.5px}.grow{flex:1}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
-.stat b{display:block;font-size:22px}
 input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
 pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:65vh;overflow:auto;font-size:12.5px}
 #login{max-width:320px;margin:15vh auto;text-align:center}
@@ -61,8 +59,8 @@ $('#theme').onclick = () => { const l = document.documentElement.dataset.theme =
 document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
 
 // 分頁：rXxx(again) 每 2 秒用 again=true 再叫一次（只想畫一次的開頭寫 if (again) return）
-const TABS = [['tbox', '體檢報告'], ['home', '狀態'], ['log', 'LOG'], ['upd', '更新']];
-let cur = localStorage.getItem('tab') || 'tbox';
+const TABS = [['tbox', '體檢報告'], ['log', 'LOG'], ['upd', '更新']];
+let cur = localStorage.getItem('tab') || 'tbox'; if (!TABS.some(t => t[0] === cur)) cur = 'tbox';
 function drawTabs() { $('#tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" class="${k === cur ? 'on' : ''}">${n}</button>`).join(''); }
 $('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; cur = b.dataset.tab; localStorage.setItem('tab', cur); drawTabs(); render(false); };
 const R = {};
@@ -74,16 +72,6 @@ async function start() {
 }
 setInterval(() => { if (!$('#app').hidden && !document.hidden) render(true); }, 2000);
 
-R.home = async again => {
-  const [s, h] = await Promise.all([api('state'), api('home')]);
-  if (!again) $('#main').innerHTML = `<div class="card"><div class="row"><span id="hv" class="grow mut small"></span></div><div id="hc" class="grid"></div><div id="hb" class="row"></div></div>`;
-  $('#hv').textContent = `畫面 ${s.ui}　外殼 S${s.shell}　盒子現在在「${s.page}」頁${s.cloud ? '　☁ 雲端最新 ' + s.cloud.version : ''}`;
-  $('#hc').innerHTML = (h.cards || []).map(c => `<div class="card stat"><small class="mut">${esc(c.title)}</small><b>${esc(c.value)}</b><small class="mut">${esc(c.sub || '')}</small></div>`).join('');
-  if (!again) $('#hb').innerHTML = (h.buttons || []).map(b => `<button class="btn pri" data-home="${esc(b.act)}">${esc(b.label)}</button>`).join('');
-};
-document.addEventListener('click', async e => {
-  const h = e.target.closest('[data-home]'); if (h) { const r = await api('home_act', { act: h.dataset.home }); if (r.msg) toast(r.msg); render(true); }
-});
 // Tbox 體檢：整份報告（每 2 秒更新），可以直接下載
 R.tbox = async again => {
   const r = await api('tbox');

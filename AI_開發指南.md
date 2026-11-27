@@ -177,7 +177,6 @@ kit.onCfg('scan_depth', (新, 舊) => { … });   // 改了要馬上做什麼（
 - 要登入的網站：讓使用者**貼上**代碼／cookie（存 `kit.data`），**不要做 App 內登入**，也不要把帳密寫進程式碼。
 
 ### 4.6 📡 遠端網頁
-- 遠端首頁顯示的東西：`kit.remote.home = async () => ({ cards: [{ title, value, sub }], buttons: [{ label, act }] })`，按鈕：`kit.remote.homeAct = async act => '回給遠端的訊息'`。
 - 自己的 API：`kit.remote.api('notes', async (body, query) => ({ ok: true, list: … }))` → 遠端用 `await api('notes', {…})`。
 - 要在 `remote.html` 加一個分頁：`TABS` 加 `['notes', '筆記']`，寫 `R.notes = async again => { … }`（每 2 秒用 `again=true` 再叫一次；只想畫一次就開頭寫 `if (again) return`）。
 - 設定只要 `remote: true` 就自動出現在遠端設定頁。
