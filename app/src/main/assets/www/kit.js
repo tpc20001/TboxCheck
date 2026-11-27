@@ -60,7 +60,7 @@ kit.loadText = loadText;
 // =====================================================================
 const DEFAULTS = {
   theme: 'dark', zoom: 100,
-  cover_on_start: false, idle_cover_min: 0, secure_recent: false,
+  secure_recent: false,
   auto_restart: true, freeze_sec: 2,
   keep_alive: true,
   remote_on: false, remote_port: 0, remote_pin: '',
@@ -239,7 +239,7 @@ kit.go = (id, noHist) => {
 /** 重畫目前這頁 */
 kit.redraw = () => kit.go(nav.cur, true);
 setInterval(() => {
-  if (document.hidden || coverOn) return;
+  if (document.hidden) return;
   const p = PAGES[nav.cur]; if (!p || !p.refresh) return;
   try { p.refresh($('#page')); } catch (e) { log.err('更新頁面 ' + p.id, e); }
 }, 2000);
@@ -280,21 +280,9 @@ kit.act('zoom', async () => {
 });
 
 // =====================================================================
-// 🏠 封面（不露出內容）、閒置回封面、🌙 縮到背景
+// 🌙 縮到背景
 // =====================================================================
-let coverOn = false, lastTouch = now();
-kit.cover = on => {
-  coverOn = on; $('#cover').hidden = !on;
-  if (on) { $('#cvClock').textContent = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }); drawer(false); kit.closeSheet(); }
-};
-kit.act('cover', () => kit.cover(true));
-kit.act('cover_off', () => { kit.cover(false); lastTouch = now(); });
-kit.act('to_back', () => { if (!N) return kit.toast('（預覽）手機上會縮到背景，背景工作照跑'); call('toBack'); });
-['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { lastTouch = now(); }, true));
-setInterval(() => {
-  const m = +cfg.get('idle_cover_min') || 0;
-  if (m > 0 && !coverOn && now() - lastTouch > m * 60000) kit.cover(true);
-}, 15000);
+kit.act('to_back', () => { if (!N) return kit.toast('（預覽）車上會縮到背景'); call('toBack'); });
 kit.onCfg('secure_recent', v => call('secure', !!v));
 
 // =====================================================================
@@ -371,8 +359,6 @@ function drawChart(cv) {
 kit.SETTINGS = [];
 kit.setting = row => kit.SETTINGS.push(row);
 [
-  { sec: '一般', k: 'cover_on_start', label: '打開 App 先顯示封面', type: 'bool', remote: true },
-  { sec: '一般', k: 'idle_cover_min', label: '幾分鐘沒動就回封面', type: 'num', min: 0, max: 120, unit: '分（0＝不要）', remote: true },
   { sec: '一般', k: 'secure_recent', label: '最近使用畫面不顯示內容、不能截圖', type: 'bool' },
   { sec: '一般', k: 'auto_restart', label: '閃退自動重開', type: 'bool', help: '10 分鐘內第 3 次閃退就不再重開', remote: true },
   { sec: '一般', k: 'freeze_sec', label: '畫面卡住超過幾秒記到 LOG', type: 'num', min: 1, max: 30, unit: '秒' },
@@ -598,12 +584,12 @@ kit.act('upd_pick', () => { if (!N) return kit.toast('（預覽）手機上才�
 kit.act('upd_back', async () => { if (await kit.ask('換回上一版？', `換回 ${esc(call('prevVer'))}，畫面會重新載入。`, '換回')) call('updRollback'); });
 kit.act('upd_builtin', async () => { if (await kit.ask('回到 APK 內建的畫面？', `會換成 ${esc(call('builtinVer'))}，之後的更新包要再裝一次。`, '回到內建')) call('updBuiltin'); });
 
-// ---------- ⚙ 設定裡的 ☁ 雲端更新、🧭 設定精靈
+// ---------- ⚙ 設定裡的 ☁ 雲端更新（第一次設定看 repo 裡的 GitHub設定教學.md）
 function drawCloud(box) {
   box.innerHTML = `<b>☁ 雲端更新（GitHub）</b><p class="mut small">設定一次之後：AI 改好推到 GitHub，雲端自動打包，每支手機的 App 自己跳「☁ 有新版」。</p>
     <div class="srow"><div class="grow">GitHub repo<br><small class="mut">帳號/repo，例如 tpc20001/MyApp${kit.brand.github ? '；空白＝用 ' + esc(kit.brand.github) : ''}</small></div><input type="text" id="ghRepo" value="${esc(cfg.get('gh_repo') || '')}" placeholder="${esc(kit.brand.github || '帳號/repo')}"></div>
     <label class="srow"><div class="grow">自動檢查（開 App 1 分鐘後、之後每 6 小時）</div><input type="checkbox" class="sw" id="ghAuto" ${cfg.get('cloud_auto') ? 'checked' : ''}></label>
-    <div class="row"><button class="btn" data-act="cloud_test">🔍 測試</button><button class="btn" data-act="wizard">🧭 設定精靈</button><button class="btn" data-act="copy_yml">📋 複製 build.yml</button></div><div id="ghRes" class="small"></div>`;
+    <div class="row"><button class="btn" data-act="cloud_test">🔍 測試</button><button class="btn" data-act="copy_yml">📋 複製 build.yml</button></div><div id="ghRes" class="small"></div>`;
   $('#ghRepo', box).onchange = e => cfg.set('gh_repo', e.target.value.trim());
   $('#ghAuto', box).onchange = e => cfg.set('cloud_auto', e.target.checked);
 }
@@ -613,19 +599,6 @@ kit.act('cloud_test', async () => {
   if (o) o.innerHTML = (r.ok ? '✅ ' : '❌ ') + esc(r.msg || '');
 });
 kit.act('copy_yml', async () => { const t = await loadText('gh_workflow.txt'); if (!t) { kit.toast('找不到 build.yml'); return; } call('copy', t); if (!N && navigator.clipboard) navigator.clipboard.writeText(t); kit.toast('複製好了：GitHub 上 Add file → Create new file → 檔名 .github/workflows/build.yml → 貼上', 6000); });
-kit.GUIDE = [
-  ['1. 註冊 GitHub', '手機或電腦打開 <b>github.com</b> → Sign up，用 email 註冊（免費）。已經有帳號就跳過。'],
-  ['2. 建一個 repo（放程式的地方）', '右上角「＋」→ New repository → Repository name 打程式名稱（英文）→ 選 <b>Public</b> → <b>不要</b>勾 Add a README → Create repository。<br><small>要 Public，App 才能不用密碼下載更新。所以程式碼裡絕對不能放密碼、金鑰。</small>'],
-  ['3. 打開打包權限', '在 repo 頁 → Settings → 左邊 Actions → General → 拉到最下面 Workflow permissions → 選 <b>Read and write permissions</b> → Save。'],
-  ['4. 放簽章鑰匙（只要一次）', '電腦上點兩下 <b>MAKE_GITHUB_KEY.bat</b>（要先跑過一次 BUILD_AND_INSTALL.bat）。它會開一個記事本，裡面有兩段。<br>repo → Settings → Secrets and variables → Actions → New repository secret：<br>名稱 <code>KEYSTORE_B64</code> 貼第一段；再新增一個 <code>KEYSTORE_PASS</code> 貼第二段。<br>完成後把桌面那個記事本檔刪掉。<br><small>雲端用同一把鑰匙打包，手機才能直接蓋過去更新。</small>'],
-  ['5. 把程式放上去', '最簡單：跟 Claude 說「幫我推到 帳號/repo」。<br>自己放：repo 頁 → Add file → Upload files → 把開發包資料夾<b>裡面的東西</b>全部拖進去 → Commit changes。<br>.github 資料夾沒傳上去的話：Add file → Create new file → 檔名打 <code>.github/workflows/build.yml</code> → 按下面「📋 複製 build.yml」貼上 → Commit。'],
-  ['6. 等雲端打包', 'repo → Actions：黃色＝打包中（5～10 分鐘）、綠色＝好了、紅色＝點進去把紅字截圖給 Claude。'],
-  ['7. 回到這裡', '在「GitHub repo」填 <b>帳號/repo</b> → 按 🔍 測試，出現 ✅ 就完成了。<br>別支手機第一次安裝：到 repo 的 Releases 下載 .apk 安裝。'],
-];
-kit.act('wizard', () => {
-  kit.sheet('🧭 雲端更新設定精靈', kit.GUIDE.map(([t, d]) => `<div class="step"><b>${t}</b><p>${d}</p></div>`).join('') +
-    `<div class="row"><button class="btn" data-act="open_url" data-arg="https://github.com">打開 github.com</button><button class="btn" data-act="copy_yml">📋 複製 build.yml</button></div>`, { wide: true });
-});
 kit.act('open_url', u => { if (!N) return window.open(u); call('openUrl', u); });
 
 // =====================================================================
@@ -691,7 +664,6 @@ API.state = async () => ({
   ok: true, app: kit.brand, ui: kit.uiVer, shell: call('shell'), page: nav.cur,
   perf: perf.cur, cloud: upd.cloud ? { version: upd.cloud.version, shell: upd.cloud.shell } : null,
 });
-API.perf = async () => ({ ok: true, cur: perf.cur, hist: perf.hist });
 API.cfg = async () => ({ ok: true, rows: kit.SETTINGS.filter(r => r.remote).map(r => Object.assign({}, r, { v: cfg.get(r.k) })) });
 API.cfg_set = async b => {
   const r = kit.SETTINGS.find(x => x.k === b.k && x.remote);
@@ -734,7 +706,6 @@ kit.boot = async () => {
       const a = JSON.parse(sessionStorage.getItem('kit_after_upd') || 'null');
       if (a) { sessionStorage.removeItem('kit_after_upd'); kit.unbar('cloud'); kit.toast(`已更新到 ${kit.uiVer}`, 3500); log.upd(`熱更新完成：${a.from} → ${kit.uiVer}`); if (a.page && PAGES[a.page]) kit.go(a.page); }
     } catch (e) {}
-    if (cfg.get('cover_on_start')) kit.cover(true);
     call('secure', !!cfg.get('secure_recent')); call('freezeMs', Math.round((+cfg.get('freeze_sec') || 2) * 1000)); call('setAutoRestart', !!cfg.get('auto_restart'));
     if (cfg.get('remote_on')) { const r = call('remoteStart', remotePort(), cfg.get('remote_pin') || ''); if (r && r !== 'OK') kit.bar('remote', '📡 遠端網頁開不起來：' + esc(r), 'warn'); }
     samplePerf(); setInterval(kit.safe(samplePerf, '效能'), 3000); keepAlive();

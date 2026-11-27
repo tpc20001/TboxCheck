@@ -40,7 +40,7 @@ function focusables(scope) {
   scope = scope || scopeEl();
   return $$(FOC, scope).filter(el => {
     if (el.tabIndex < 0 || el.disabled || el.closest('[hidden]')) return false;
-    if (scope === document.body && el.closest('#drawer,#sheet,#cover,#scrim')) return false;
+    if (scope === document.body && el.closest('#drawer,#sheet,#scrim')) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   });
@@ -86,7 +86,6 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') cropToggle(); else cropClose();
     return;
   }
-  if (!$('#cover').hidden) { e.preventDefault(); kit.cover(false); return; }
   const ae = document.activeElement || {};
   const typing = (ae.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range)$/.test(ae.type)) || ae.tagName === 'TEXTAREA';
   if (e.key && e.key.startsWith('Arrow')) {
@@ -100,7 +99,6 @@ document.addEventListener('keydown', e => {
 // 外殼把旋鈕／滾輪轉成這個
 window.onRotate = s => {
   if (crop) return;
-  if (!$('#cover').hidden) { kit.cover(false); return; }
   move(+s > 0 ? 1 : -1);
 };
 // 返回鍵：裁切格子開著就先關掉

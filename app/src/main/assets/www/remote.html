@@ -31,7 +31,6 @@ input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid 
 pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:65vh;overflow:auto;font-size:12.5px}
 #login{max-width:320px;margin:15vh auto;text-align:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 16px;border-radius:99px}
-canvas{width:100%;height:180px}
 </style>
 </head>
 <body>
@@ -68,7 +67,7 @@ $('#theme').onclick = () => { const l = document.documentElement.dataset.theme =
 document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
 
 // 分頁：rXxx(again) 每 2 秒用 again=true 再叫一次（只想畫一次的開頭寫 if (again) return）
-const TABS = [['home', '首頁'], ['tbox', '體檢'], ['perf', '效能'], ['set', '設定'], ['log', 'LOG'], ['upd', '更新']];
+const TABS = [['home', '首頁'], ['tbox', '體檢'], ['set', '設定'], ['log', 'LOG'], ['upd', '更新']];
 let cur = localStorage.getItem('tab') || 'home';
 function drawTabs() { $('#tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}" class="${k === cur ? 'on' : ''}">${n}</button>`).join(''); }
 $('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; cur = b.dataset.tab; localStorage.setItem('tab', cur); drawTabs(); render(false); };
@@ -98,18 +97,6 @@ R.tbox = async again => {
   $('#tbK').textContent = (r.keys || []).join('\n') || '（還沒有）';
   $('#tbS').textContent = (r.split || []).join('\n') || '（還沒有）';
   if (!again) $('#tbI').textContent = JSON.stringify(r.info || {}, null, 1);
-};
-const TH = ['正常', '微熱', '中等', '嚴重', '危急', '緊急', '關機'];
-R.perf = async again => {
-  const d = await api('perf'), p = d.cur || {};
-  if (!again) $('#main').innerHTML = `<div id="pc" class="grid"></div><div class="card"><b>最近 10 分鐘</b><canvas id="cv"></canvas><div class="small mut"><span style="color:#e51e63">■</span> App CPU %　<span style="color:#4dabf7">■</span> 記憶體 %　<span style="color:#fab005">■</span> 電池 °C</div></div>`;
-  const c = (t, v, s) => `<div class="card stat"><small class="mut">${t}</small><b>${v}</b><small class="mut">${s || ''}</small></div>`;
-  $('#pc').innerHTML = c('App CPU', p.cpu >= 0 ? Math.round(p.cpu) + '%' : '—') + c('記憶體可用', fmtSize(p.ramFree), '共 ' + fmtSize(p.ramTotal)) + c('App 用了', fmtSize(p.appMem)) +
-    c('電池', (p.battery >= 0 ? p.battery + '%' : '—'), (p.batTemp || 0).toFixed(1) + '°C' + (p.charging ? '　⚡' : '')) + c('溫度狀態', TH[p.thermal] || '—') + c('空間剩', fmtSize(p.diskFree), '共 ' + fmtSize(p.diskTotal));
-  const cv = $('#cv'), w = cv.clientWidth, h = 180; cv.width = w * 2; cv.height = h * 2; const g = cv.getContext('2d'); g.scale(2, 2);
-  const H = d.hist || []; if (H.length < 2) return;
-  const line = (k, col, max) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); H.forEach((q, i) => { const x = i / (H.length - 1) * w, y = h - 8 - Math.min(max, +q[k] || 0) / max * (h - 16); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
-  line('cpu', '#e51e63', 100); line('ram', '#4dabf7', 100); line('temp', '#fab005', 60);
 };
 R.set = async again => {
   if (again) return;
