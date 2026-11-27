@@ -214,7 +214,7 @@ kit.act('tb_reset', async () => {
 function report() {
   const p = kit.perf.cur || {}, now = new Date().toLocaleString('zh-TW', { hour12: false });
   const miss = TESTS.slice(1).filter(t => !DONE.has(t[0])).map(t => t[1] + ' ' + t[2]);
-  const sec = [['總覽', `已測 ${5 - miss.length}／5${miss.length ? '；還沒測：' + miss.join('、') : '，全部測完'}`], ['你的判斷', ansText()], ['引導測試結論', verdict()], ['系統資訊', infoText(getInfo())],
+  const sec = [['總覽', `已測 ${5 - miss.length}／5${miss.length ? '；還沒測：' + miss.join('、') : '，全部測完'}`], ['你的判斷與量測', ansText()], ['引導測試結論', verdict()], ['系統資訊', infoText(getInfo())],
     ['效能（存報告當下）', p.cpu != null ? `App CPU ${Math.round(p.cpu)}%、記憶體可用 ${kit.fmtSize(p.ramFree)}／${kit.fmtSize(p.ramTotal)}、這個 App 用 ${kit.fmtSize(p.appMem)}` : ''],
     ['麥克風', MIC.join('\n')], ['分割畫面', SPLIT.slice().reverse().join('\n')],
     ['引導測試（實體動作 → 代碼）', guideText()], ['按鍵紀錄（舊→新）', KEYS.slice().reverse().join('\n')]];
@@ -295,8 +295,9 @@ function cropHtml() {
 }
 function cropLabel() {
   const l = $('#tbCl'); if (!l) return;
-  const dpr = window.devicePixelRatio || 1;
-  l.innerHTML = `${cropImm ? '全螢幕' : '一般'} 模式　格子區 ${innerWidth}×${innerHeight}（實際約 ${Math.round(innerWidth * dpr)}×${Math.round(innerHeight * dpr)} px）<br>按「確認」切換全螢幕／一般　按其他鍵離開`;
+  const dpr = window.devicePixelRatio || 1, m = cropImm ? '全螢幕' : '一般', px = `${Math.round(innerWidth * dpr)}×${Math.round(innerHeight * dpr)} px`;
+  ANS[`裁切・${m}量到`] = px; keep();   // 量到的格子區大小也進報告（跟實體解析度比就知道切掉多少）
+  l.innerHTML = `${m} 模式　格子區 ${innerWidth}×${innerHeight}（實際約 ${px}）<br>按「確認」切換全螢幕／一般　按其他鍵離開`;
 }
 function cropOpen() {
   if (crop) return;
